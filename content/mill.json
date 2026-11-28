@@ -1,0 +1,1194 @@
+{
+  "id": "mill",
+  "name": "The Mill",
+  "status": "words approved for building by the owner, 9 November 2026 (#130); full review again at polishing, with four flagged links to recheck (#129)",
+  "keeper": {
+    "title": "The Millwright"
+  },
+  "town": {
+    "lede": "A windmill on the hill, a watermill on the stream, and an old furnace house still smoking.",
+    "hint": "The Millwright is up at the mill",
+    "enter": "Climb the hill",
+    "description": "A gentle hill at the edge of town. A windmill with lilac sails stands on top, a watermill turns halfway down a stream that runs to the sea, and a cottage has sun-tiles on its roof. At the foot of the hill, an old furnace house with a tall chimney sends up a thin curl of smoke beside a heap of dark fuel."
+  },
+  "scene": {
+    "eyebrow": "Mistelbrook · The Mill",
+    "title": "Up the hill",
+    "notesEyebrow": "Field notes",
+    "description": "A hill seen from the side, cut open at the front like a cake. On top, a windmill, a watermill on the stream and a cottage with sun-tiles; at the foot, an old furnace house. Inside the hill, a top pond and a bottom pond are joined by a tunnel, with a wheel at the bottom of the tunnel."
+  },
+  "labels": {
+    "kiln": "The old furnace",
+    "fuel": "Coal heap",
+    "smoke": "Smoke",
+    "warming": "Warming gas",
+    "windmill": "Windmill",
+    "watermill": "Watermill",
+    "tiles": "Sun-tiles",
+    "stillSails": "Still sails",
+    "darkTiles": "Dark tiles",
+    "topPond": "Top pond",
+    "tunnel": "Tunnel",
+    "bottomPond": "Bottom pond",
+    "wheel": "Wheel",
+    "wheelPump": "Wheel: pumping water up",
+    "wheelPower": "Wheel: making power",
+    "coldKiln": "Cold furnace",
+    "idleBarge": "Idle barge"
+  },
+  "controls": {
+    "light": {
+      "go": "Light the town"
+    },
+    "catch": {
+      "about": "Stop 3's job (#297, #298, the owner's pick A): gusts and sunbeams drift across the sky; catch them (tap, or the button) to spin the sails, make the sun-tiles glint and light the hill's four lamps. At night only gusts come by, with the night lines (#301). No score; 'Next' always leads on. Words: Claude's drafts.",
+      "label": "Lamps lit",
+      "gust": "Catch the gust",
+      "sun": "Catch the sunbeam",
+      "again": "Catch some more",
+      "start": "Here come the wind and the sun. Catch them, and light the lamps on the hill.",
+      "caught": {
+        "gust": [
+          "A gust! Round go the sails.",
+          "There, the wind came back again."
+        ],
+        "sun": [
+          "Sunshine on the tiles, and not a puff of smoke.",
+          "The sun came back. The tiles catch it."
+        ]
+      },
+      "done": "Every lamp is lit, and catching them made no smoke at all. Wind, sun and water keep coming back, so we can keep catching them.",
+      "startNight": "It's night, so the sun-tiles are resting. But here comes the wind! Catch it, and light the lamps on the hill.",
+      "doneNight": "Every lamp is lit, and catching the wind made no smoke at all. The sun will be back in the morning, and we'll catch that too."
+    },
+    "night": {
+      "go": "Night falls, no wind"
+    },
+    "store": {
+      "about": "Stop 5's job (#297, #298, the owner's pick A; #301): turn the wheel in the cut-away (drag round it; one turn is a bucketful; the button does a bucketful too) to fill the top pond while it's windy, then let it run at night; the lamps last as long as the water saved. A little glass gauge shows how full the top pond is. Words: Claude's drafts.",
+      "label": "Water in the top pond",
+      "gaugeFull": "Full",
+      "gaugeEmpty": "Empty",
+      "buckets": 5,
+      "pump": "Pump it up",
+      "dusk": "Let night fall",
+      "run": "Let it run",
+      "again": "Try another day",
+      "start": "It's windy and the town needs little power. Let's use what's spare: turn the wheel to pump water up to the top pond.",
+      "pumped": [
+        "Up goes a bucketful! Keep turning.",
+        "Another. The town is quiet, so there is power to spare.",
+        "The top pond is filling.",
+        "Nearly full!"
+      ],
+      "full": "Full to the brim. Now we wait for the wind to drop.",
+      "night": "The wind has dropped and night is falling. The town needs its lamps. Shall we let the water run?",
+      "running": "Down it runs, through the wheel, and the lamps stay lit.",
+      "morning": "We made it through the night on the water we saved. Listen, the wind is back.",
+      "short": "The pond's empty, and it isn't morning yet. Shall we save more tomorrow?"
+    },
+    "help": {
+      "about": "Stop 6 (#297, #298, the owner's picks A and A; #301: watched, not done): from the Millwright's second line the furnace-keeper's three steps play by themselves (the notice, the watermiller's basket, the rope), each filling one part of the card. Words: Claude's drafts.",
+      "label": "A fair change",
+      "start": "Look, there's a notice on the windmill door.",
+      "steps": [
+        {
+          "head": "New work",
+          "icon": "stampNotice",
+          "who": "furnacekeeper",
+          "line": "“Sail-tender wanted.” That could be me?"
+        },
+        {
+          "head": "Support",
+          "icon": "stampBasket",
+          "who": "watermiller",
+          "line": "Some bread for you, while you find your feet."
+        },
+        {
+          "head": "New skills",
+          "icon": "stampRope",
+          "who": "keeper",
+          "line": "Hold it like this, and let it out slowly. There!"
+        }
+      ],
+      "end": "New work, a helping hand, and new skills. That is what a fair change looks like.",
+      "again": "Watch it again"
+    }
+  },
+  "stops": [
+    {
+      "id": "light",
+      "name": "Where the light comes from",
+      "keeperAt": -7.3,
+      "camera": {
+        "position": [
+          -5.2,
+          5.6,
+          15.0
+        ],
+        "target": [
+          -8.0,
+          2.7,
+          0.0
+        ],
+        "span": 8
+      },
+      "show": {
+        "tags": [
+          "kiln",
+          "fuel"
+        ]
+      },
+      "controls": [
+        "light"
+      ],
+      "lines": [
+        {
+          "text": "Welcome to the Mill. You've come up from the quay, I expect."
+        },
+        {
+          "text": "The Netmender's right: cleaner ships need cleaner fuel. But ships are just one part of a much bigger story about energy."
+        },
+        {
+          "text": "Lamps, stoves, warm rooms, busy workshops: all of them need energy."
+        },
+        {
+          "text": "For decades, around 8 parts in every 10 of the world's energy have come from burning coal, oil and gas.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "That's our furnace-keeper, shovelling coal to keep the lamps lit."
+        }
+      ],
+      "notes": {
+        "title": "Where the light comes from",
+        "takeaway": {
+          "text": "Most of the world's energy still comes from burning things.",
+          "src": [
+            1
+          ]
+        },
+        "more": [
+          {
+            "text": "The share of coal, oil and gas in the world's energy supply has been stuck at around 80% for decades. Under the policies already in place, it is expected to fall to 73% by 2030.",
+            "src": [
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "smoke",
+      "name": "What the smoke leaves behind",
+      "keeperAt": -6.4,
+      "camera": {
+        "position": [
+          -4.6,
+          5.4,
+          18.5
+        ],
+        "target": [
+          -8.0,
+          4.5,
+          -0.4
+        ],
+        "span": 9
+      },
+      "show": {
+        "tags": [
+          "smoke",
+          "warming"
+        ]
+      },
+      "lines": [
+        {
+          "text": "When coal, oil or gas burn, the carbon inside joins with oxygen from the air to make carbon dioxide.",
+          "src": [
+            2
+          ]
+        },
+        {
+          "text": "That gas drifts up into the sky and traps heat. The more of it there is, the warmer the world gets.",
+          "src": [
+            2
+          ]
+        },
+        {
+          "text": "Of all the warming gases people send up, more than three-quarters come from making and using energy.",
+          "src": [
+            3
+          ]
+        },
+        {
+          "text": "Down on the Shore, the mangroves keep carbon locked in their mud. Up here, we're learning to let less of it out.",
+          "src": [
+            4
+          ]
+        }
+      ],
+      "notes": {
+        "title": "What the smoke leaves behind",
+        "takeaway": {
+          "text": "Burning fuel makes a gas that warms the world, and energy makes most of it.",
+          "src": [
+            2,
+            3
+          ]
+        },
+        "more": [
+          {
+            "text": "Burning joins the carbon in a fuel with oxygen to make carbon dioxide; more of it in the air traps more heat.",
+            "src": [
+              2
+            ]
+          },
+          {
+            "text": "Energy accounts for more than three-quarters of all the warming gases people release. That counts fuel that is burned and gas that escapes while fuels are dug up and moved.",
+            "src": [
+              3
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "catch",
+      "name": "Catching what keeps coming",
+      "keeperAt": 1.4,
+      "camera": {
+        "position": [
+          0.8,
+          8.2,
+          19.8
+        ],
+        "target": [
+          0.6,
+          3.6,
+          -0.4
+        ],
+        "span": 13
+      },
+      "show": {
+        "tags": [
+          "windmill",
+          "watermill",
+          "tiles"
+        ]
+      },
+      "controls": [
+        "catch"
+      ],
+      "lines": [
+        {
+          "text": "Up here, we catch things that keep coming back: wind, running water and sunlight."
+        },
+        {
+          "text": "Catching them burns nothing at all."
+        },
+        {
+          "text": "Sun power and wind power used to be dear. Now they've become much cheaper.",
+          "src": [
+            5
+          ]
+        },
+        {
+          "text": "In many places, power from the sun and wind now costs about the same as burning fuel, or less. So more and more places are using them instead.",
+          "src": [
+            6
+          ]
+        }
+      ],
+      "notes": {
+        "title": "Catching what keeps coming",
+        "takeaway": {
+          "text": "Wind, water and sun can be caught without burning anything, and they've become much cheaper.",
+          "src": [
+            5
+          ]
+        },
+        "more": [
+          {
+            "text": "Between 2010 and 2019, the cost of solar energy fell by 85%, wind energy by 55% and lithium-ion batteries by 85%.",
+            "src": [
+              5
+            ]
+          },
+          {
+            "text": "By 2020, power from the sun and wind could compete with new coal and gas power in many places.",
+            "src": [
+              6
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "comego",
+      "name": "They come and go",
+      "keeperAt": -2.1,
+      "camera": {
+        "position": [
+          -0.6,
+          7.2,
+          18.0
+        ],
+        "target": [
+          -0.4,
+          3.0,
+          -0.4
+        ],
+        "span": 12
+      },
+      "show": {
+        "tags": [
+          "stillSails",
+          "darkTiles"
+        ]
+      },
+      "controls": [
+        "night"
+      ],
+      "lines": [
+        {
+          "text": "But there's a problem."
+        },
+        {
+          "text": "The sails turn only when the wind blows, and the sun-tiles work only when the sun shines.",
+          "src": [
+            7
+          ]
+        },
+        {
+          "text": "So the power rises and falls with the weather, and we can only partly tell when.",
+          "src": [
+            7
+          ]
+        },
+        {
+          "text": "But the town still wants light after dark and hot soup on a still day."
+        },
+        {
+          "text": "So a town that runs on wind and sun needs ways to store power, share it, and save it for later.",
+          "src": [
+            8,
+            11
+          ]
+        }
+      ],
+      "notes": {
+        "title": "They come and go",
+        "takeaway": {
+          "text": "Wind and sun come and go, so a town needs ways to store and share power.",
+          "src": [
+            7
+          ]
+        },
+        "more": [
+          {
+            "text": "How much power wind and sun give depends on how much wind and sunlight there is. So it goes up and down, and we can only partly tell when.",
+            "src": [
+              7
+            ]
+          },
+          {
+            "text": "Storage and new kinds of power lines help even out the ups and downs, through the day and across the seasons.",
+            "src": [
+              8
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "store",
+      "name": "Saving it for later",
+      "keeperAt": 5.0,
+      "camera": {
+        "position": [
+          4.4,
+          3.8,
+          21.0
+        ],
+        "target": [
+          4.4,
+          1.1,
+          1.0
+        ],
+        "span": 14
+      },
+      "show": {
+        "tags": [
+          "topPond",
+          "tunnel",
+          "bottomPond",
+          "wheel"
+        ],
+        "cutaway": true
+      },
+      "controls": [
+        "store"
+      ],
+      "lines": [
+        {
+          "text": "This is my favourite trick."
+        },
+        {
+          "text": "When the town needs less power, we pump water from the bottom pond up to the top one.",
+          "src": [
+            9
+          ]
+        },
+        {
+          "text": "When the town needs more, we let the water run back down through a wheel, and the lamps stay lit.",
+          "src": [
+            9
+          ]
+        },
+        {
+          "text": "It's the main way the world stores power in large amounts. Some call it the water battery.",
+          "src": [
+            10
+          ]
+        },
+        {
+          "text": "Batteries help too, and so do power lines that carry power from a windy place to a calm one.",
+          "src": [
+            8,
+            11
+          ]
+        }
+      ],
+      "notes": {
+        "title": "Saving it for later",
+        "takeaway": {
+          "text": "Pump water uphill when the town needs less power; let it run down when it needs more.",
+          "src": [
+            9
+          ]
+        },
+        "more": [
+          {
+            "text": "When less power is needed, water is pumped up to the top pond. When power is needed again, it runs back down through a turbine. A turbine is a wheel turned by the water.",
+            "src": [
+              9
+            ]
+          },
+          {
+            "text": "In 2025, this way of storing power passed 200 gigawatts worldwide for the first time. (Gigawatts measure how much power it can give at once.) It is the world's main way of storing energy in large amounts.",
+            "src": [
+              10
+            ]
+          },
+          {
+            "text": "Storage and stronger links between power systems help bring in more sun and wind.",
+            "src": [
+              8,
+              11
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "change",
+      "name": "Changing well",
+      "keeperAt": 3.6,
+      "camera": {
+        "position": [
+          -3.0,
+          9.2,
+          26.8
+        ],
+        "target": [
+          -3.4,
+          3.0,
+          0.0
+        ],
+        "span": 21
+      },
+      "show": {
+        "tags": [
+          "coldKiln",
+          "idleBarge"
+        ]
+      },
+      "controls": [
+        "help"
+      ],
+      "lines": [
+        {
+          "text": "See our furnace-keeper? For years he shovelled coal into that furnace to keep the lamps lit."
+        },
+        {
+          "text": "Now the furnace has gone cold. His first question was: what will happen to me? It's a fair question.",
+          "then": "help"
+        },
+        {
+          "text": "A fair change looks after people like him. It brings new work, supports people who lose theirs, and helps them learn new skills.",
+          "src": [
+            12
+          ]
+        },
+        {
+          "text": "So he learned to tend the sails. Power that keeps coming, saved for still days and shared fairly: that's how the Mill turns."
+        },
+        {
+          "text": "The furnace-keeper’s work is changing, and that’s a story of its own. It carries on at the Commons, where the mist is starting to lift."
+        }
+      ],
+      "notes": {
+        "title": "Changing well",
+        "takeaway": {
+          "text": "A fair change looks after the people whose work is changing.",
+          "src": [
+            12
+          ]
+        },
+        "more": [
+          {
+            "text": "A fair change needs to be well managed: creating more good jobs, supporting people who lose work, and building new skills.",
+            "src": [
+              12
+            ]
+          },
+          {
+            "text": "It also means talking it through together. It brings in the people doing the work, their employers, and those who make the rules.",
+            "src": [
+              12
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "caveats": [
+    {
+      "id": "A",
+      "text": "The cost figures leave things out: the cost of fitting wind and sun into the power system, and the harm from a warming world.",
+      "src": [
+        6
+      ],
+      "stops": [
+        "catch",
+        "store"
+      ]
+    },
+    {
+      "id": "B",
+      "text": "The more a town leans on wind and sun, the harder the balancing gets.",
+      "src": [
+        8
+      ],
+      "stops": [
+        "comego"
+      ]
+    },
+    {
+      "id": "C",
+      "text": "Catching wind and storing power takes a lot of minerals. An electric car needs six times the minerals of an ordinary car, and a wind farm on land needs nine times more than a gas-burning power station.",
+      "src": [
+        13
+      ],
+      "stops": [
+        "store"
+      ]
+    },
+    {
+      "id": "D",
+      "text": "Power lines take time. By 2040 the world needs to add or replace 80 million kilometres of them, as much as all the lines there are today. New lines often take 5 to 15 years to plan and build; new wind and sun farms take 1 to 5.",
+      "src": [
+        11
+      ],
+      "stops": [
+        "store"
+      ]
+    },
+    {
+      "id": "E",
+      "text": "A fair change doesn't happen by itself. It has to be well managed.",
+      "src": [
+        12
+      ],
+      "stops": [
+        "change"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "short": "IEA 2023, World Energy Outlook release",
+      "citation": "International Energy Agency (2023). *The energy world is set to change significantly by 2030, based on today's policy settings alone.* Press release for the World Energy Outlook 2023, 24 October 2023.",
+      "links": [
+        {
+          "label": "Read the release",
+          "url": "https://www.iea.org/news/the-energy-world-is-set-to-change-significantly-by-2030-based-on-todays-policy-settings-alone"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "short": "NASA JPL 2024",
+      "citation": "NASA Jet Propulsion Laboratory (2024). *NASA's Earth Minute: Gas Problem.* Video and transcript, 18 September 2024.",
+      "links": [
+        {
+          "label": "Watch the video",
+          "url": "https://www.jpl.nasa.gov/edu/resources/video/nasas-earth-minute-gas-problem/"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "short": "IEA, emissions from energy",
+      "citation": "International Energy Agency. *Greenhouse Gas Emissions from Energy Data Explorer.* Last updated 26 August 2026.",
+      "links": [
+        {
+          "label": "Open the data explorer",
+          "url": "https://www.iea.org/data-and-statistics/data-tools/greenhouse-gas-emissions-from-energy-data-explorer"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "short": "Donato et al. 2011",
+      "sameAs": "shore:2",
+      "citation": "Donato, D.C., Kauffman, J.B., Murdiyarso, D., Kurnianto, S., Stidham, M. and Kanninen, M. (2011). Mangroves among the most carbon-rich forests in the tropics. *Nature Geoscience* 4: 293–297. (The same source as the Shore's.)",
+      "links": [
+        {
+          "label": "Read the abstract",
+          "url": "https://research.fs.usda.gov/treesearch/38862"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "short": "IPCC 2023, Synthesis Report",
+      "citation": "IPCC (2023). *AR6 Synthesis Report: Summary for Policymakers*, statement A.4.2. Intergovernmental Panel on Climate Change.",
+      "links": [
+        {
+          "label": "Read the summary",
+          "url": "https://www.ipcc.ch/report/ar6/syr/summary-for-policymakers/"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "short": "IPCC 2022, Figure SPM.3",
+      "citation": "IPCC (2022). *AR6 Working Group III, Summary for Policymakers, Figure SPM.3: Unit cost reductions and use in some rapidly changing mitigation technologies.* Intergovernmental Panel on Climate Change.",
+      "links": [
+        {
+          "label": "See the figure",
+          "url": "https://www.ipcc.ch/report/ar6/wg3/figures/summary-for-policymakers/figure-spm-3"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "short": "IEA 2020, system integration",
+      "citation": "International Energy Agency (2020). *Will system integration of renewables be a major challenge by 2023?* Analysis from Renewables 2018, published 7 January 2020.",
+      "links": [
+        {
+          "label": "Read the article",
+          "url": "https://www.iea.org/articles/will-system-integration-of-renewables-be-a-major-challenge-by-2023"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "short": "IEA 2024, integrating solar and wind",
+      "citation": "International Energy Agency (2024). *Stronger integration measures are needed as solar and wind soar to record levels in electricity sector.* News release, 18 September 2024.",
+      "links": [
+        {
+          "label": "Read the release",
+          "url": "https://www.iea.org/news/stronger-integration-measures-are-needed-as-solar-and-wind-soar-to-record-levels-in-electricity-sector"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "short": "US DOE, pumped storage",
+      "citation": "US Department of Energy, Water Power Technologies Office. *How Pumped Storage Hydropower Works.*",
+      "links": [
+        {
+          "label": "Read the page",
+          "url": "https://www.energy.gov/eere/water/how-pumped-storage-hydropower-works"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "short": "IHA 2026",
+      "citation": "International Hydropower Association (2026). *2026 World Hydropower Outlook*, and the news release *The year of the 'water battery': global pumped storage capacity surpasses 200 GW*, 24 June 2026.",
+      "links": [
+        {
+          "label": "Read the release",
+          "url": "https://www.hydropower.org/news/year-of-the-water-battery-global-pumped-storage-capacity-surpasses-200-gw"
+        },
+        {
+          "label": "The full outlook",
+          "url": "https://www.hydropower.org/publications/2026-world-hydropower-outlook"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "short": "IEA 2023, electricity grids",
+      "citation": "International Energy Agency (2023). *Lack of ambition and attention risks making electricity grids the weak link in clean energy transitions.* News release for Electricity Grids and Secure Energy Transitions, 17 October 2023.",
+      "links": [
+        {
+          "label": "Read the release",
+          "url": "https://www.iea.org/news/lack-of-ambition-and-attention-risks-making-electricity-grids-the-weak-link-in-clean-energy-transitions"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "short": "ILO 2015",
+      "citation": "International Labour Organization (2015). *Guidelines for a just transition towards environmentally sustainable economies and societies for all.* Geneva: ILO.",
+      "links": [
+        {
+          "label": "Read the guidelines",
+          "url": "https://www.ilo.org/publications/guidelines-just-transition-towards-environmentally-sustainable-economies"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "short": "IEA 2021, critical minerals",
+      "citation": "International Energy Agency (2021). *The Role of Critical Minerals in Clean Energy Transitions.* Paris: IEA.",
+      "links": [
+        {
+          "label": "Read the summary",
+          "url": "https://www.iea.org/reports/the-role-of-critical-minerals-in-clean-energy-transitions/executive-summary"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "short": "IMO 2023",
+      "sameAs": "harbour:8",
+      "citation": "IMO (2023). *2023 IMO Strategy on Reduction of GHG Emissions from Ships.* International Maritime Organization. (The same source as the Harbour's.)",
+      "links": [
+        {
+          "label": "Read the strategy page",
+          "url": "https://www.imo.org/en/OurWork/Environment/Pages/2023-IMO-Strategy-on-Reduction-of-GHG-Emissions-from-Ships.aspx"
+        }
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "to": "harbour",
+      "text": "Cleaner ships need cleaner fuel. The Netmender knows.",
+      "src": [
+        14
+      ]
+    },
+    {
+      "to": "shore",
+      "text": "The mangroves keep carbon locked in their mud.",
+      "src": [
+        4
+      ]
+    },
+    {
+      "to": "commons",
+      "text": "The furnace-keeper’s work is changing, and that’s a story of its own."
+    }
+  ],
+  "finish": {
+    "liftsMistOn": "commons"
+  },
+  "quiz": {
+    "status": "approved for building, 9 November 2026 (#130)",
+    "place": "The Millwright's windmill",
+    "enter": "Visit the windmill",
+    "intro": [
+      {
+        "text": "Come in, and mind the flour. Shall we see what you remember from the hill? No tricks, and nothing to lose."
+      }
+    ],
+    "score": "You knew {n} of {total}.",
+    "finish": [
+      {
+        "text": "Every turn of the sails helps. Come back on a breezy day."
+      }
+    ],
+    "again": "Try the quiz again",
+    "leave": "Back to town",
+    "description": "Inside the windmill, cut open at the front like the hut. Wooden gears turn slowly overhead, flour sacks lean against a millstone, and the Millwright's notebook lies on a workbench. A round window shows the sails sweeping past, and a mouse nibbles spilt grain. Outside, the hill, the stream and the watermill.",
+    "questions": [
+      {
+        "id": "energy",
+        "stop": "smoke",
+        "ask": "Of all the warming gases people send into the sky, how much comes from making and using energy?",
+        "options": [
+          {
+            "text": "More than three-quarters",
+            "right": true
+          },
+          {
+            "text": "About one in ten"
+          },
+          {
+            "text": "Hardly any at all"
+          }
+        ],
+        "right": {
+          "text": "Right. More than three-quarters. That's why changing how we make power matters so much.",
+          "src": [
+            3
+          ]
+        },
+        "wrong": {
+          "text": "Not quite. More than three-quarters. That's why changing how we make power matters so much.",
+          "src": [
+            3
+          ]
+        }
+      },
+      {
+        "id": "burn",
+        "stop": "smoke",
+        "ask": "What happens when coal, oil or gas burn?",
+        "options": [
+          {
+            "text": "The carbon inside joins with oxygen from the air to make carbon dioxide, which traps heat",
+            "right": true
+          },
+          {
+            "text": "They turn into cool mist that shades the town"
+          },
+          {
+            "text": "They vanish without leaving anything behind"
+          }
+        ],
+        "right": {
+          "text": "Right. The carbon joins with oxygen from the air and becomes carbon dioxide, and that traps heat.",
+          "src": [
+            2
+          ]
+        },
+        "wrong": {
+          "text": "Not quite. The carbon joins with oxygen from the air and becomes carbon dioxide, and that traps heat.",
+          "src": [
+            2
+          ]
+        }
+      },
+      {
+        "id": "wind",
+        "stop": "comego",
+        "ask": "Why can't the town rely on its sails alone?",
+        "options": [
+          {
+            "text": "The wind comes and goes with the weather",
+            "right": true
+          },
+          {
+            "text": "The sails have to rest every other week"
+          },
+          {
+            "text": "Wind only blows in the mornings"
+          }
+        ],
+        "right": {
+          "text": "Right. The sails turn only when the wind blows, so the power comes and goes.",
+          "src": [
+            7
+          ]
+        },
+        "wrong": {
+          "text": "Not quite. The sails turn only when the wind blows, so the power comes and goes.",
+          "src": [
+            7
+          ]
+        }
+      },
+      {
+        "id": "store",
+        "stop": "store",
+        "ask": "How does the Mill save power for a still day?",
+        "options": [
+          {
+            "text": "It pumps water up to the top pond, then lets it run back down through a wheel",
+            "right": true
+          },
+          {
+            "text": "It catches gusts in glass jars"
+          },
+          {
+            "text": "It burns spare flour in the furnace"
+          }
+        ],
+        "right": {
+          "text": "Right. Water goes up when the town needs less power, and runs down through the wheel when it needs more.",
+          "src": [
+            9
+          ]
+        },
+        "wrong": {
+          "text": "Not quite. Water goes up when the town needs less power, and runs down through the wheel when it needs more.",
+          "src": [
+            9
+          ]
+        }
+      },
+      {
+        "id": "change",
+        "stop": "change",
+        "ask": "When the town changes how it makes power, what does a fair change do for people whose work is changing?",
+        "options": [
+          {
+            "text": "Helps them find new work and learn new skills",
+            "right": true
+          },
+          {
+            "text": "Leaves them to manage on their own"
+          },
+          {
+            "text": "Tells them to stop working altogether"
+          }
+        ],
+        "right": {
+          "text": "Right. A fair change brings new work and helps people learn new skills.",
+          "src": [
+            12
+          ]
+        },
+        "wrong": {
+          "text": "Not quite. A fair change brings new work and helps people learn new skills.",
+          "src": [
+            12
+          ]
+        }
+      }
+    ],
+    "notYet": "Climb the hill with the Millwright first, then visit the windmill."
+  },
+  "surprises": {
+    "status": "chosen by the owner, 9 November 2026: all five; screen-reader lines approved (#135), and the sunbathing cat's new line approved after it moved off the roof (#152, #161)",
+    "options": [
+      {
+        "id": "gust",
+        "name": "The gust",
+        "what": "The sails spin wildly and a puff of flour drifts out of the mill, then everything slows back down.",
+        "say": "A gust catches the sails, and flour puffs out of the mill."
+      },
+      {
+        "id": "frog",
+        "name": "The frog on the wheel",
+        "what": "A frog rides the waterwheel round once and hops off with a plop.",
+        "say": "A frog rides the waterwheel all the way round, then hops off."
+      },
+      {
+        "id": "donkey",
+        "name": "The stubborn donkey",
+        "what": "The donkey sits down in front of its cart and won't budge, then gets up and plods on.",
+        "say": "The donkey sits down and refuses to budge, then plods on."
+      },
+      {
+        "id": "vane",
+        "name": "The weathervane",
+        "what": "The cockerel on the roof spins and points every which way, then settles.",
+        "say": "The weathervane cockerel spins and points every which way."
+      },
+      {
+        "id": "suncat",
+        "name": "The sunbathing cat",
+        "what": "A cat curled on the grass in front of the cottage follows a patch of sunshine along the front of the house, then curls up again by the door.",
+        "say": "A cat follows a patch of sunshine across the grass."
+      }
+    ]
+  },
+  "keepsake": {
+    "about": "Stage 6 (#261): the keeper's notebook page at the end of the lesson. Its three big ideas are the one-line takeaways of these stops (already approved, with their sources); the line to try states no fact. Drafted by Claude and approved by the owner (#263). The line to try is the owner's wording (#262).",
+    "seal": "seal_mill",
+    "ideas": [
+      "catch",
+      "store",
+      "change"
+    ],
+    "try": "On your way home, count the windmills or sun-tiles you can spot. Each one catches power without burning anything.",
+    "invite": "Come up to the windmill when you're ready. I've five questions for you, fresh from the stones."
+  },
+  "roam": {
+    "about": "Free roam on the hill (stage 8, #283, #286): a first look. Only people talk, in little conversations (#276): each entry of 'before' (until the Mill's lesson is finished), 'after' (once it is) or 'night' is one conversation. The Millwright offers the lesson. 'surprises' are things that play a little scene when tapped (a line for screen readers). Every line here is Claude's draft, to approve: no facts or numbers in them.",
+    "who": "Who's here",
+    "goodbye": "Goodbye",
+    "keeper": {
+      "offer": [
+        "Hello there! You've found the path up the hill. Shall I show you how this hill keeps the town's lamps lit?"
+      ],
+      "begin": "Begin the lesson",
+      "later": "Not yet"
+    },
+    "characters": [
+      {
+        "id": "furnacekeeper",
+        "title": "The furnace-keeper",
+        "lines": {
+          "before": [
+            [
+              "Mind the sparks!",
+              "I've fed this furnace since I was a lad. Shovel in, shovel in."
+            ],
+            [
+              "Hot work, this.",
+              "Still, it keeps the lamps lit."
+            ]
+          ],
+          "after": [
+            [
+              "You know the rest of my story now.",
+              "Who'd have thought I'd end up tending sails?"
+            ]
+          ],
+          "night": [
+            [
+              "The furnace glows nicely at night.",
+              "Keeps my hands warm, anyway."
+            ]
+          ]
+        }
+      },
+      {
+        "id": "watermiller",
+        "title": "The watermiller",
+        "lines": {
+          "before": [
+            [
+              "Hear that? The stream never stops chattering.",
+              "Nor does my wheel. Round and round, all day long."
+            ]
+          ],
+          "after": [
+            [
+              "Wind or no wind, the stream keeps my wheel turning.",
+              "So I never mind a calm day."
+            ]
+          ],
+          "night": [
+            [
+              "Even at night, the water runs.",
+              "I like to listen to it before bed."
+            ]
+          ]
+        }
+      },
+      {
+        "id": "miller",
+        "title": "The miller",
+        "lines": {
+          "before": [
+            [
+              "Fresh flour, still warm from the stones!",
+              "These sacks won't carry themselves, more's the pity."
+            ],
+            [
+              "When the wind blows, the sails turn my millstones.",
+              "No wind, no flour. Simple as that."
+            ]
+          ],
+          "after": [
+            [
+              "You've seen the whole hill now.",
+              "Not bad for a little town, eh?"
+            ]
+          ],
+          "night": [
+            [
+              "Off home soon.",
+              "The sails can rest when I do."
+            ]
+          ]
+        }
+      },
+      {
+        "id": "children",
+        "title": "The children",
+        "lines": {
+          "before": [
+            [
+              "Watch! I can roll it all the way to the cottage!",
+              "Well… nearly."
+            ],
+            [
+              "We're not allowed near the furnace.",
+              "It's far too hot."
+            ]
+          ],
+          "after": [
+            [
+              "Did you climb all the way to the windmill?",
+              "We raced each other up there once!"
+            ]
+          ],
+          "night": [
+            [
+              "We should be home by now.",
+              "Just one more go!"
+            ]
+          ]
+        }
+      }
+    ],
+    "surprises": [
+      {
+        "id": "hen",
+        "title": "A hen",
+        "says": "A hen flaps her wings and clucks crossly."
+      }
+    ],
+    "more": [
+      {
+        "id": "hen:1",
+        "title": "A second hen"
+      },
+      {
+        "id": "hen:2",
+        "title": "A third hen"
+      }
+    ]
+  },
+  "errands": [
+    {
+      "about": "The Mill's errand (stage 8, owner's choice #283, built #289): a delivery with a short chase. The miller asks you to take a sack of flour down to the cottage; on the way down, the cottage's three hens get loose onto the path (#291: the owner asked for three), and one tap on each shoos her back into the run (no timer, can't fail); then you hand the flour to the children, who live at the cottage. Just for fun: no facts. The reward, chosen by the owner (#290): a fresh loaf cooling on the cottage's windowsill, moved to a little table in front of the cottage (#295, #296) so it shows in every light. Every line is Claude's draft, to approve.",
+      "id": "deliver-flour",
+      "type": "deliver",
+      "thing": "hen",
+      "giver": "miller",
+      "receiver": "children",
+      "count": 3,
+      "icon": "sack",
+      "ask": "Could you do me a favour? Take this sack of flour down to the cottage. They're baking bread today.",
+      "yes": "I'll take it",
+      "no": "Not now",
+      "accepted": "Thank you! Mind how you go. And watch out for their hens. They're always escaping.",
+      "progress": "The cottage is back down the path, below the pond. You can't miss it.",
+      "loose": "Oh no! The cottage's hens have got out, and they're on the path!",
+      "found": "Shoo! A hen scurries home. That's {n} of 3.",
+      "allFound": "All three hens are back in their run. Now give the flour to the children.",
+      "receiverEarly": "Is that our flour? Thank you! Oh… where are our hens?",
+      "receiverWait": "Our hens are out again! Can you shoo them home first?",
+      "thanks": "The flour! And you got our hens home too. Thank you! Have some bread. It's still warm.",
+      "done": [
+        [
+          "Can you smell it?",
+          "The bread's cooling on the little table in front of the cottage!"
+        ]
+      ],
+      "cardCarry": "Take the flour to the children",
+      "cardShoo": "Shoo the hens home",
+      "cardGive": "Give the flour to the children",
+      "cardCount": "{n} of {of} hens home",
+      "reward": {
+        "id": "mill-bread",
+        "says": "A fresh loaf of bread cools on a little table in front of the cottage."
+      }
+    }
+  ]
+}

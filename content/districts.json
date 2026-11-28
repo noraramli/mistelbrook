@@ -1,0 +1,139 @@
+{
+  "labels": {
+    "phone": {
+      "about": "(#378) The note on phones, which don't open the game (the owner's firm choice): shown over a sneak peek of the Shore. Claude's drafts, approved by the owner with \"designed for\" (28 November 2026). {url} is the address without https://.",
+      "line": "Mistelbrook is designed for tablets and computers.",
+      "more": "Open mistelbrook.org on a tablet or computer to step inside the town.",
+      "copy": "Copy the link",
+      "copied": "Copied. Paste it on your tablet or computer.",
+      "copyFailed": "The address is {url}."
+    },
+    "mapTitle": "Map of Mistelbrook",
+  "walkTip": {
+    "about": "#357: shown once, the first time someone walks about in any place. Approved by the owner (23 November 2026).",
+    "title": "Walking about",
+    "touch": "Hold a finger on the ground to walk there. Use two fingers to look around. Or use the arrow buttons.",
+    "mouse": "Use the arrow keys or the arrow buttons to walk and turn. Drag to look around."
+  },
+  "mapTip": { "title": "The map", "text": "Open it to travel between the places in Mistelbrook." },
+    "inMist": "in the mist",
+    "lifting": "the mist is lifting",
+    "lifted": "the mist has lifted",
+    "liftedMoment": "The mist has lifted on {name}.",
+    "thinningMoment": "The mist over {name} is still thinning. Come back soon.",
+    "book": {
+      "about": "Stage 6 (#259, #261): the keeper's notebook page at the end of a lesson, and the Mistelbrook notebook medallion. Drafted by Claude, approved by the owner (#263).",
+      "medallion": "My Mistelbrook notebook",
+      "title": "My Mistelbrook notebook",
+      "intro": "A wax seal for every place you've walked with its keeper. Tap one to read its page again.",
+      "eyebrow": "{keeper}'s notebook",
+      "sealLine": "A wax seal for your Mistelbrook notebook.",
+      "sealAlt": "The wax seal of {name}",
+      "found": "What you found out",
+      "try": "Something to try",
+      "paths": "Paths from here",
+      "finish": "Finish",
+      "back": "Back to town",
+      "close": "Close",
+      "notYet": "not yet",
+      "inMist": "in the mist",
+      "earned": "A new wax seal for your notebook: {name}."
+    },
+    "welcome": {
+      "first": "It begins with one district: the Shore.",
+      "one": "Welcome back. The Shore is waiting for you.",
+      "many": "Welcome back. {n} districts are open.",
+      "numbers": [
+        "",
+        "One",
+        "Two",
+        "Three",
+        "Four",
+        "Five",
+        "Six",
+        "Seven"
+      ]
+    }
+  },
+  "districts": [
+    {
+      "id": "shore",
+      "name": "The Shore",
+      "status": "open",
+      "topic": "How mangroves work",
+      "map": {
+        "x": -5.2,
+        "z": 5.0
+      },
+      "content": "content/shore.json"
+    },
+    {
+      "id": "harbour",
+      "name": "The Harbour",
+      "status": "mist",
+      "topic": "Ocean health and supply chains",
+      "map": {
+        "x": -14,
+        "z": -14
+      },
+      "content": "content/harbour.json"
+    },
+    {
+      "id": "mill",
+      "name": "The Mill",
+      "status": "mist",
+      "topic": "The energy transition",
+      "map": {
+        "x": -20,
+        "z": 8
+      },
+      "content": "content/mill.json"
+    },
+    {
+      "id": "commons",
+      "name": "The Commons",
+      "status": "mist",
+      "topic": "Livelihoods and a just transition",
+      "map": {
+        "x": 8,
+        "z": -20
+      },
+      "mapRadius": 4
+    },
+    {
+      "id": "fields",
+      "name": "The Fields",
+      "status": "mist",
+      "topic": "Food, soil, water and land use",
+      "map": null
+    },
+    {
+      "id": "guildhall",
+      "name": "The Guildhall",
+      "status": "mist",
+      "topic": "Insurance and risk-sharing",
+      "map": null
+    },
+    {
+      "id": "oldwood",
+      "name": "The Old Wood",
+      "status": "mist",
+      "topic": "Nature and biodiversity",
+      "map": null
+    }
+  ],
+  "surprises": {
+    "well": "The villagers wander over to the well and peer in. Plink!",
+    "chickens": "The chickens scatter in a flurry of feathers, then peck their way home.",
+    "boat": "The fisher reels in an old boot, shrugs, and lets it plop back into the sea.",
+    "gulls": "A cheeky gull snatches a fish from a crate and flaps off, with the stallholder waving a cloth after it.",
+    "pot": "A crab climbs out of a pot, scuttles along the quay, then thinks better of it and climbs back in.",
+    "cat": "The harbour cat creeps up on a crate, jumps as a fish flaps, then washes its paw as if nothing happened.",
+    "lighthouse": "The lighthouse lamp sweeps its beam around the harbour twice, then settles.",
+    "gust": "A gust catches the sails, and flour puffs out of the mill.",
+    "frog": "A frog rides the waterwheel all the way round, then hops off.",
+    "donkey": "The donkey sits down and refuses to budge, then plods on.",
+    "vane": "The weathervane cockerel spins and points every which way.",
+    "suncat": "A cat follows a patch of sunshine across the grass."
+  }
+}

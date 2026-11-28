@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<!-- (#376) added to an iPad's home screen it opens full screen like an app, with the owner's pick A, the gold M -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mistelbrook">
+<meta name="theme-color" content="#2c7a80">
+<!-- (#376) the preview card when the link is shared: the town at golden hour, the name and the tagline -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mistelbrook">
+<meta property="og:title" content="Mistelbrook">
+<meta property="og:description" content="A little town that grows as you learn.">
+<meta property="og:url" content="https://mistelbrook.org/">
+<meta property="og:image" content="https://mistelbrook.org/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mistelbrook at golden hour: a windmill on a hill, a harbour and a shore with mangroves, on a calm sea">
+<meta name="twitter:card" content="summary_large_image">
+<title>Mistelbrook</title>
+<meta name="description" content="Mistelbrook: a little town that grows as you learn. Designed for tablets and computers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
+} }
+</script>
+<style>
+/* (#378) the phone page: a sneak peek of the Shore, slowly turning, with a note to visit on a tablet or computer */
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: #d3e6df; touch-action: manipulation; }
+#stage { position: fixed; inset: 0; opacity: 0; transition: opacity 1.6s ease; }
+#stage canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+body.ready #stage, body.ready #peekCard { opacity: 1; }
+/* the note waits for the town, so nothing shows half-made (her note): both fade in together */
+#peekCard { opacity: 0; transition: opacity 1.2s ease .2s; }
+#peekCard { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); max-width: 420px; margin: 0 auto;
+  padding: 20px 22px 18px; display: grid; gap: 10px; justify-items: center; text-align: center; border-radius: 6px 30px 6px 30px;
+  background: color-mix(in srgb, var(--page) 95%, transparent); border: 1px solid var(--rule); box-shadow: 0 8px 28px rgba(36, 55, 47, .16); }
+#peekCard #introTitle.magic { justify-self: center; font-size: 38px; }
+/* the tall M keeps its shape, but without the fine dark outline the rest of the word has: on the M's rougher edges it read as a
+   bold outline (her note) */
+#peekCard #introTitle .cap { -webkit-text-stroke: 0; }
+#peekCard #introTitle .mist-curl { margin: 2px auto 0; width: 220px; }
+#peekLine { margin: 2px 0 0; font: 500 19px/1.35 var(--font-body); color: var(--ink); text-wrap: balance; }
+#peekMore { margin: 0; font: 400 16px/1.4 var(--font-body); color: var(--ink-soft); text-wrap: balance; }
+#peekCopy { margin-top: 4px; }
+#peekDone { margin: 0; min-height: 1.4em; font: italic 400 15px/1.4 var(--font-body); color: var(--tide); }
+/* held sideways, the note sits to one side and the town fills the rest */
+@media (orientation: landscape) {
+  #peekCard { left: auto; right: calc(16px + env(safe-area-inset-right, 0px)); top: 12px; bottom: 12px; width: min(340px, 46vw); margin: 0; align-content: center; overflow-y: auto; padding: 14px 18px; gap: 6px; }
+  #peekCard #introTitle.magic { font-size: 30px; }
+}
+</style>
+</head>
+<body>
+<div id="stage" role="img" aria-label="A sneak peek of Mistelbrook: the Shore, with a stilt hut, mangroves and cottages, slowly turning."></div>
+<main id="peekCard">
+  <h1 id="introTitle" class="magic"><span class="sr-only">Mistelbrook</span><span class="gold" aria-hidden="true"><span class="cap">M</span>istelbrook</span>
+      <span class="spark" aria-hidden="true" style="left:-14px; top:-2px"><svg viewBox="0 0 20 20"><path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0Z" fill="#e9bf5f"/></svg></span><span class="spark" aria-hidden="true" style="left:46%; top:-14px; width:11px; height:11px; animation-delay:-1s"><svg viewBox="0 0 20 20"><path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0Z" fill="#e9bf5f"/></svg></span><span class="spark" aria-hidden="true" style="right:-14px; top:8px; animation-delay:-2.1s"><svg viewBox="0 0 20 20"><path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0Z" fill="#e9bf5f"/></svg></span>
+      <svg class="mist-curl" viewBox="0 0 360 30" aria-hidden="true"><path d="M20 20 C60 6 90 26 130 16 C160 8 170 22 160 26 C150 30 146 20 156 18 M340 18 C300 6 268 26 228 16 C200 10 196 22 206 24" fill="none" stroke="#9fb5b0" stroke-width="2.4" stroke-linecap="round" opacity=".85"/><path d="M70 26 C110 18 140 30 180 22 C220 14 250 28 290 22" fill="none" stroke="#c3d2ce" stroke-width="2" stroke-linecap="round"/></svg></h1>
+  <p id="peekLine"></p>
+  <p id="peekMore"></p>
+  <button class="btn" id="peekCopy" type="button"></button>
+  <p id="peekDone" role="status" aria-live="polite"></p>
+</main>
+<script type="module" src="js/peek.js"></script>
+</body>
+</html>

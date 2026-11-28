@@ -1,0 +1,1226 @@
+{
+  "id": "harbour",
+  "name": "The Harbour",
+  "status": "approved by the owner, November 2026 (including review changes up to #107)",
+  "keeper": {
+    "title": "The Netmender"
+  },
+  "town": {
+    "lede": "A stone quay, a fish market and boats coming and going. Further out, the big ships pass.",
+    "hint": "The Netmender is mending nets on the quay",
+    "enter": "Step onto the quay",
+    "description": "A small harbour at the edge of town. A stone quay with fishing boats tied up, a covered fish market with stalls and crates, a net loft where the Netmender works, and out on the water a big cargo ship passing by."
+  },
+  "scene": {
+    "eyebrow": "Mistelbrook · The Harbour",
+    "title": "On the quay",
+    "notesEyebrow": "Field notes",
+    "description": "A slice of harbour seen from the side, cut open at the front so you can see beneath the water. Above, a stone quay, a fish market and boats. Below, the sea, with shoals of fish moving through it."
+  },
+  "labels": {
+    "shoal": "A shoal of fish: one stock",
+    "boats": "Fishing boats",
+    "healthy": "Fished within healthy limits",
+    "overfished": "Overfished",
+    "wild": "Caught wild",
+    "farmed": "Raised on a fish farm",
+    "crate": "Every crate has its record",
+    "unrecorded": "No record: where did it come from?",
+    "port": "The harbour officer checks who lands here",
+    "ship": "A cargo ship carrying goods",
+    "sea": "The sea soaks up heat and carbon"
+  },
+  "controls": {
+    "fishing": {
+      "label": "How hard do the boats fish?",
+      "gentle": "Fish gently",
+      "hard": "Fish too hard",
+      "src": [
+        2,
+        3
+      ],
+      "seasons": 3,
+      "season": "Season {n} of {of}:",
+      "again": "Try again",
+      "start": "You're in charge of the boats now. Each season, choose how hard they fish.",
+      "out": {
+        "gentle": "Off they go, fishing gently…",
+        "hard": "Off they go, every boat out, nets wide…"
+      },
+      "after": {
+        "gentle": "Enough grown-up fish were left to breed. The shoal is filling back.",
+        "hard": "Too many were caught. Look how thin the shoal is getting."
+      },
+      "end": {
+        "healthy": "Plenty of grown-up fish are left to breed. The catch can stay big, year after year.",
+        "thin": "Too few grown-up fish are left to breed. This stock will take a long time to grow back."
+      }
+    },
+    "tally": {
+      "label": "The Netmender's tally of checked stocks",
+      "healthy": "{n}% fished within healthy limits",
+      "overfished": "{n}% overfished",
+      "values": {
+        "healthy": 64.5,
+        "overfished": 35.5,
+        "src": [
+          2
+        ]
+      },
+      "leanOver": "The overfished part of the tally darkens.",
+      "leanBack": "The overfished part of the tally fades back.",
+      "leanAbout": "R11 (#264, #284): while the stock is thin, the bar's overfished part darkens and glows softly, and fades back as it fills. The bar stays level (a tilt read as a mistake, #284). Direction only: the bar's numbers stay exactly as published. The two lines above are read out to screen readers: Claude's drafts (#284), replacing the approved 'tips' lines."
+    },
+    "crate": {
+      "label": "The crate's record",
+      "hand": "Hand it to {who}",
+      "who": {
+        "porter": "the porter",
+        "stallholder": "the stallholder",
+        "carter": "the carter"
+      },
+      "again": "Pass another crate",
+      "start": "The crate is in the pink boat. Drag it to the porter, or use the button, and watch its record fill up.",
+      "notYet": "Not yet: it goes to {who} next. Look for the glow.",
+      "says": [
+        "The fisher hands the crate up to the porter. First stamp on its record: who caught it.",
+        "The porter carries it along the quay to the stall. Second stamp: where the fish came from.",
+        "The carter takes it for the market, and the last stamp goes on: how it was caught. From boat to plate, its record went with it."
+      ],
+      "stamps": [
+        {
+          "head": "Who",
+          "line": "Caught by the pink boat",
+          "icon": "stampBoat"
+        },
+        {
+          "head": "Where",
+          "line": "From this bay's stock",
+          "icon": "stampFish"
+        },
+        {
+          "head": "How",
+          "line": "Caught with a net",
+          "icon": "stampNet"
+        }
+      ],
+      "src": [
+        4
+      ],
+      "dragMiss": "Bring it right up to {who}.",
+      "saysDrag": [
+        "You lift the crate up from the boat to the porter. First stamp on its record: who caught it.",
+        "You carry it along the quay to the stall. Second stamp: where the fish came from.",
+        "You hand it to the carter for the market, and the last stamp goes on: how it was caught. From boat to plate, its record went with it."
+      ]
+    },
+    "papers": {
+      "check": "Check the boat's papers",
+      "honest": "Papers in order: the catch can land",
+      "turned": "Papers not in order: the boat is turned away",
+      "next": "Check the next boat",
+      "card": {
+        "title": "The boat's papers",
+        "number": "Boat number",
+        "allowed": "Allowed to fish here",
+        "written": "Catch written down",
+        "yes": "Yes",
+        "crates": "3 crates",
+        "blank": "blank",
+        "numbers": [
+          "No. 214",
+          "No. 87"
+        ]
+      },
+      "yourTurn": "Your turn. Read the papers: can this boat land its catch?",
+      "land": "Let it land",
+      "turn": "Turn it away",
+      "stopYou": "Hold on. These papers have gaps, so nobody can tell where this catch came from. We'll turn it away.",
+      "letLand": "Everything's in order here, though. It's only fair to let this one land.",
+      "src": [
+        4
+      ]
+    },
+    "about": "Stops 2, 4 and 5 each hand the visitor a job (#278, the owner's picks: three seasons; the Netmender says how it went; stamps with pictures and words; the officer kindly stops you; you stand in for the officer). New and changed words were drafted by Claude and approved by the owner with her changes (#281). No new facts: each line rests on the stop's own approved lines and notes. #284: the crate can be dragged to whoever's next (the button stays); 'start', 'dragMiss' and 'saysDrag' (the lines when the visitor drags it themselves) are Claude's drafts."
+  },
+  "stops": [
+    {
+      "id": "meet",
+      "name": "Meet the harbour",
+      "keeperAt": -9.2,
+      "camera": {
+        "position": [
+          -6.2,
+          4.4,
+          14.0
+        ],
+        "target": [
+          -8.2,
+          0.5,
+          -2.0
+        ]
+      },
+      "show": {
+        "tags": [
+          "boats"
+        ]
+      },
+      "lines": [
+        {
+          "text": "Ahoy, and welcome to the Harbour. I'm the Netmender. I mend the nets and keep the tally, my count of the fish. And I keep an eye on the sea."
+        },
+        {
+          "text": "Remember the mangrove roots on the Shore? They are nurseries for young fish, and they help keep fishing going all over the world.",
+          "src": [
+            10
+          ]
+        },
+        {
+          "text": "Food from the water matters. It gives 15% of the protein people get from animals, like meat, eggs, milk and fish.",
+          "src": [
+            1
+          ]
+        }
+      ],
+      "notes": {
+        "title": "A harbour feeds a lot of people",
+        "takeaway": {
+          "text": "Food from the water gives 15% of the world's animal protein, and at least 20% for 3.2 billion people.",
+          "src": [
+            1
+          ]
+        },
+        "more": [
+          {
+            "text": "Fish and other food from the water bring good protein and other goodness, such as omega-3 fats, minerals and vitamins. They give 6% of all the protein in the world's food, from plants and animals together.",
+            "src": [
+              1
+            ]
+          },
+          {
+            "text": "People eat more of it than they used to. On average, each person ate 9.1 kg a year in 1961 and 20.7 kg in 2022.",
+            "src": [
+              1
+            ]
+          },
+          {
+            "text": "Around 61.8 million people worked in catching and farming fish in 2022.",
+            "src": [
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "stocks",
+      "name": "Enough left to grow back",
+      "keeperAt": -2.9,
+      "camera": {
+        "position": [
+          -0.3,
+          -0.4,
+          16.5
+        ],
+        "target": [
+          -0.3,
+          -1.0,
+          0.0
+        ]
+      },
+      "show": {
+        "tags": [
+          "shoal",
+          "healthy",
+          "overfished"
+        ],
+        "cutaway": true
+      },
+      "controls": [
+        "fishing",
+        "tally"
+      ],
+      "lines": [
+        {
+          "text": "Look under the boats. Each kind of fish in each stretch of sea is a family of its own. We call it a stock."
+        },
+        {
+          "text": "A stock is healthy when enough grown-up fish are left to breed and refill the sea. Then the catch can stay big, year after year. Fewer than that, and it's overfished.",
+          "src": [
+            3
+          ]
+        },
+        {
+          "text": "Of all the stocks in my tally, 64.5% are fished within healthy limits. That's nearly two in every three. The other 35.5%, about one in three, are overfished.",
+          "src": [
+            2
+          ]
+        },
+        {
+          "text": "Where fishing is looked after with care, stocks do far better, and some are growing back. Now you're in charge of the boats. Fish for three seasons, and try to keep this stock healthy.",
+          "src": [
+            2
+          ]
+        }
+      ],
+      "notes": {
+        "title": "Leave enough to grow back",
+        "takeaway": {
+          "text": "Of the stocks that have been checked, 64.5% are fished within healthy limits and 35.5% are overfished.",
+          "src": [
+            2
+          ]
+        },
+        "more": [
+          {
+            "text": "A stock counts as healthy when there are at least enough fish to produce the biggest catch that can be taken year after year. When there are fewer than that, it no longer counts as healthy.",
+            "src": [
+              3
+            ]
+          },
+          {
+            "text": "The share of healthy stocks has been falling for a long time: from 90% in 1974 to 64.5% in 2021.",
+            "src": [
+              3
+            ]
+          },
+          {
+            "text": "There is good news too. Counted by how many fish are landed, 77.2% of the catch comes from healthy stocks. And where fishing is well managed, the share of healthy stocks is far above the average.",
+            "src": [
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "farms",
+      "name": "Caught and farmed",
+      "keeperAt": -5.0,
+      "camera": {
+        "position": [
+          -2.5,
+          4.6,
+          11.5
+        ],
+        "target": [
+          -1.5,
+          0.3,
+          -6.5
+        ]
+      },
+      "show": {
+        "tags": [
+          "wild",
+          "farmed"
+        ]
+      },
+      "lines": [
+        {
+          "text": "Look along the market stalls. Some of this food was caught wild, and some was raised on fish farms."
+        },
+        {
+          "text": "Farms now raise more than half of all the fish and other water animals people produce. They overtook the wild catch for the first time only recently.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "The wild catch has stayed about the same size since the late 1980s.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "Most of it goes straight onto people's plates. The rest is mostly made into fish meal and fish oil.",
+          "src": [
+            1
+          ]
+        }
+      ],
+      "notes": {
+        "title": "Two ways to fill a net",
+        "takeaway": {
+          "text": "Fish farms now produce 51% of all the fish and other water animals, more than the wild catch.",
+          "src": [
+            1
+          ]
+        },
+        "more": [
+          {
+            "text": "In 2022, farms raised 94.4 million tonnes of fish and other water animals. It was the first year that farming produced more of them than the wild catch.",
+            "src": [
+              1
+            ]
+          },
+          {
+            "text": "Of all the fish and other water animals produced, 89% was eaten by people directly. The rest was used in other ways, mainly made into fish meal and fish oil.",
+            "src": [
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "chain",
+      "name": "From boat to plate",
+      "keeperAt": -4.4,
+      "camera": {
+        "position": [
+          -5.6,
+          6.6,
+          18.8
+        ],
+        "target": [
+          -5.8,
+          0.3,
+          -0.3
+        ]
+      },
+      "show": {
+        "tags": [
+          "crate",
+          "unrecorded"
+        ]
+      },
+      "controls": [
+        "crate"
+      ],
+      "lines": [
+        {
+          "text": "A fish doesn't always stay near home. Food from the water is bought and sold all around the world.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "So every crate needs its story: who caught it, where, and how. Records that follow the fish from boat to plate help show it was caught within the rules.",
+          "src": [
+            4
+          ]
+        },
+        {
+          "text": "Hand this crate along, from the boat to the cart, and watch its record fill up."
+        }
+      ],
+      "notes": {
+        "title": "Every crate tells a story",
+        "takeaway": {
+          "text": "Records that follow fish from boat to plate help show whether they were caught within the rules.",
+          "src": [
+            4
+          ]
+        },
+        "more": [
+          {
+            "text": "In 2022, the trade in food from the water between countries was worth 195 billion US dollars.",
+            "src": [
+              1
+            ]
+          },
+          {
+            "text": "A catch record follows the fish all the way along, so that at every step people can check it came from fishing that kept to the rules. It makes it easier to trace fish from the sea to the shop.",
+            "src": [
+              4
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "honest",
+      "name": "The catch nobody counts",
+      "keeperAt": -2.7,
+      "camera": {
+        "position": [
+          3.5,
+          3.2,
+          11.0
+        ],
+        "target": [
+          4.5,
+          0.4,
+          -2.5
+        ]
+      },
+      "show": {
+        "tags": [
+          "port",
+          "unrecorded"
+        ]
+      },
+      "controls": [
+        "papers"
+      ],
+      "lines": [
+        {
+          "text": "Not every catch is honest. Some boats break the rules, some never report what they catch, and some fish where there are no rules at all.",
+          "src": [
+            4
+          ]
+        },
+        {
+          "text": "Up to 26 million tonnes of fish a year may be caught this way. That's about 1 in every 5 fish caught.",
+          "src": [
+            4
+          ]
+        },
+        {
+          "text": "It makes it harder for stocks to grow back, and it's unfair on fishers who play by the rules.",
+          "src": [
+            4
+          ]
+        },
+        {
+          "text": "A harbour can help. Its officer can refuse to let rule-breaking boats land their catch, so it never reaches the market. When a boat comes in, you read its papers and decide.",
+          "src": [
+            4
+          ]
+        }
+      ],
+      "notes": {
+        "title": "Closing the harbour gate",
+        "takeaway": {
+          "text": "Up to 26 million tonnes of fish a year may be caught outside the rules: about 1 in every 5 fish caught.",
+          "src": [
+            4
+          ]
+        },
+        "more": [
+          {
+            "text": "Fishing outside the rules comes in three kinds: fishing without permission or against the law, catches that are never reported or are reported wrongly, and fishing where no rules apply to protect the fish.",
+            "src": [
+              4
+            ]
+          },
+          {
+            "text": "When harbours refuse to let these boats use them and land their catch, there is less reason for the boats to carry on, and the fish can't reach the market.",
+            "src": [
+              4
+            ]
+          },
+          {
+            "text": "Each fishing boat can be given its own number that stays with it for life, even if it changes its name, its owner or its flag. That makes it harder for boats to fish outside the rules.",
+            "src": [
+              4
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ships",
+      "name": "Big ships, wide sea",
+      "keeperAt": -6.2,
+      "camera": {
+        "position": [
+          0.8,
+          3.0,
+          9.0
+        ],
+        "target": [
+          -1.0,
+          0.6,
+          -9.0
+        ]
+      },
+      "show": {
+        "tags": [
+          "ship",
+          "sea"
+        ]
+      },
+      "lines": [
+        {
+          "text": "Beyond the fishing boats, the big ships come and go. Around 80% of the goods traded between countries travel by sea, about 8 in every 10.",
+          "src": [
+            6
+          ]
+        },
+        {
+          "text": "Their engines burn fuel. Ships make a small but growing share of the warming gases people put into the air.",
+          "src": [
+            7
+          ]
+        },
+        {
+          "text": "The sea works hard for all of us. It soaks up some of the carbon dioxide we release and also takes in most of the extra heat.",
+          "src": [
+            9
+          ]
+        },
+        {
+          "text": "But the water is growing warmer and that is changing life under the sea. A healthy ocean needs fish left to grow, honest catches and cleaner ships.",
+          "src": [
+            9
+          ]
+        },
+        {
+          "text": "Cleaner ships need cleaner fuel, and that's part of a bigger story about energy. It carries on at the Mill, where the mist is starting to lift.",
+          "src": [
+            8
+          ]
+        }
+      ],
+      "notes": {
+        "title": "The sea carries us all",
+        "takeaway": {
+          "text": "Around 80% of the goods traded between countries travel by sea, and the sea soaks up 30% of our carbon dioxide.",
+          "src": [
+            6,
+            9
+          ]
+        },
+        "more": [
+          {
+            "text": "Counted by volume, around 80% of the goods traded between countries are carried by sea.",
+            "src": [
+              6
+            ]
+          },
+          {
+            "text": "Ships made 2.89% of the warming gases people put into the air in 2018.",
+            "src": [
+              7
+            ]
+          },
+          {
+            "text": "The world's seafaring nations have agreed that warming gases from ships crossing between countries should reach net zero by or around 2050. By 2030, at least 5% of the energy these ships use should come from fuels and engines that make zero or almost zero warming gases, striving for 10%.",
+            "src": [
+              8
+            ]
+          },
+          {
+            "text": "The sea soaks up 30% of the carbon dioxide we release, and takes in 90% of the extra heat it causes.",
+            "src": [
+              9
+            ]
+          },
+          {
+            "text": "Warmer, more acidic water also makes it harder for the sea to keep soaking up carbon dioxide.",
+            "src": [
+              9
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "caveats": [
+    {
+      "text": "These counts cover only the stocks that have been checked. Small fishing boats land their catch in so many places that not all of them are covered, which makes those counts less certain.",
+      "src": [
+        2
+      ],
+      "stops": [
+        "stocks"
+      ]
+    },
+    {
+      "text": "Fish farms can harm the shore too. Mangrove forests have been cleared for coastal building, farmland and farms such as shrimp farms.",
+      "src": [
+        10
+      ],
+      "stops": [
+        "farms"
+      ]
+    },
+    {
+      "text": "Nobody can count a hidden catch exactly. The figure most often used is a range, 11 to 26 million tonnes a year, worked out in 2009 from fishing in the early 2000s. Records differ so much from one place to another that it is hard to know how this has changed since.",
+      "src": [
+        4,
+        5
+      ],
+      "stops": [
+        "honest"
+      ]
+    },
+    {
+      "text": "Ships' share of warming gases was growing: it rose from 2.76% in 2012 to 2.89% in 2018.",
+      "src": [
+        7
+      ],
+      "stops": [
+        "ships"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "short": "FAO 2024",
+      "citation": "FAO (2024). *The State of World Fisheries and Aquaculture 2024: Blue Transformation in action.* Rome: Food and Agriculture Organization of the United Nations. Figures checked against FAO's news release for the report, 7 June 2024.",
+      "links": [
+        {
+          "label": "Read the news release",
+          "url": "https://www.fao.org/newsroom/detail/fao-report-global-fisheries-and-aquaculture-production-reaches-a-new-record-high/en"
+        },
+        {
+          "label": "The full report",
+          "url": "https://doi.org/10.4060/cd0683en"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "short": "FAO 2025",
+      "citation": "FAO (2025). *Review of the state of world marine fishery resources 2025.* Rome: Food and Agriculture Organization of the United Nations. Figures checked against FAO's news release for the report, 11 June 2025.",
+      "links": [
+        {
+          "label": "Read the news release",
+          "url": "https://www.fao.org/newsroom/detail/fao-releases-the-most-detailed-global-assessment-of-marine-fish-stocks-to-date/en"
+        },
+        {
+          "label": "The full report",
+          "url": "https://doi.org/10.4060/cd5538en"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "short": "FAO, fish stocks indicator",
+      "citation": "FAO. Sustainable Development Goals data portal: indicator 14.4.1, proportion of fish stocks within biologically sustainable levels.",
+      "links": [
+        {
+          "label": "Read the page",
+          "url": "https://www.fao.org/sustainable-development-goals-data-portal/data/indicators/1441-fish-stocks-sustainability/en"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "short": "FAO, IUU fishing",
+      "citation": "FAO. Illegal, Unreported and Unregulated (IUU) fishing: the portal and its pages on what IUU fishing is, the Agreement on Port State Measures, catch documentation schemes, the Global Record of fishing vessels and quantifying IUU fishing.",
+      "links": [
+        {
+          "label": "The portal",
+          "url": "https://www.fao.org/iuu-fishing/en/"
+        },
+        {
+          "label": "What is IUU fishing",
+          "url": "https://www.fao.org/iuu-fishing/background/what-is-iuu-fishing/en/"
+        },
+        {
+          "label": "Fighting IUU fishing",
+          "url": "https://www.fao.org/iuu-fishing/fight-iuu-fishing/en/"
+        },
+        {
+          "label": "Port State Measures",
+          "url": "https://www.fao.org/iuu-fishing/international-framework/psma/en/"
+        },
+        {
+          "label": "Catch documentation",
+          "url": "https://www.fao.org/iuu-fishing/international-framework/voluntary-guidelines-for-catch-documentation-schemes/en/"
+        },
+        {
+          "label": "Global Record",
+          "url": "https://www.fao.org/iuu-fishing/tools-and-initiatives/global-record/en/"
+        },
+        {
+          "label": "Quantifying IUU fishing",
+          "url": "https://www.fao.org/iuu-fishing/tools-and-initiatives/quantifying-iuu-fishing/en/"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "short": "Agnew et al. 2009",
+      "citation": "Agnew, D.J., Pearce, J., Pramod, G., Peatman, T., Watson, R., Beddington, J.R. and Pitcher, T.J. (2009). Estimating the worldwide extent of illegal fishing. *PLoS ONE* 4(2): e4570.",
+      "links": [
+        {
+          "label": "Read the paper",
+          "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0004570"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "short": "UNCTAD",
+      "citation": "UNCTAD. Review of Maritime Transport (topic page). United Nations Trade and Development.",
+      "links": [
+        {
+          "label": "Read the page",
+          "url": "https://unctad.org/topic/transport-and-trade-logistics/review-of-maritime-transport"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "short": "IMO 2020",
+      "citation": "IMO (2020). *Fourth IMO Greenhouse Gas Study 2020.* International Maritime Organization.",
+      "links": [
+        {
+          "label": "Read the key findings",
+          "url": "https://www.imo.org/en/ourwork/Environment/Pages/Fourth-IMO-Greenhouse-Gas-Study-2020.aspx"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "short": "IMO 2023",
+      "citation": "IMO (2023). *2023 IMO Strategy on Reduction of GHG Emissions from Ships.* International Maritime Organization.",
+      "links": [
+        {
+          "label": "Read the strategy page",
+          "url": "https://www.imo.org/en/OurWork/Environment/Pages/2023-IMO-Strategy-on-Reduction-of-GHG-Emissions-from-Ships.aspx"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "short": "UN Climate Action",
+      "citation": "United Nations. The ocean: the world's greatest ally against climate change. UN Climate Action.",
+      "links": [
+        {
+          "label": "Read the page",
+          "url": "https://www.un.org/en/climatechange/science/climate-issues/ocean"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "short": "Mongabay 2011",
+      "citation": "Mongabay (2011). Vanishing mangroves are carbon sequestration powerhouses. News coverage of the Donato et al. study (also a source for the Shore).",
+      "links": [
+        {
+          "label": "Read the article",
+          "url": "https://news.mongabay.com/2011/04/vanishing-mangroves-are-carbon-sequestration-powerhouses/"
+        }
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "to": "shore",
+      "text": "The Shore's mangroves are nurseries for young fish, and they help keep fishing going. The Shore is where this story begins.",
+      "src": [
+        10
+      ]
+    },
+    {
+      "to": "mill",
+      "text": "Ships burn fuel, and finding cleaner fuels for them is part of a bigger story about energy. When its mist lifts, the Mill is where that story continues.",
+      "src": [
+        8
+      ]
+    }
+  ],
+  "finish": {
+    "liftsMistOn": "mill"
+  },
+  "quiz": {
+    "status": "approved by the owner, November 2026",
+    "place": "The Netmender's net loft",
+    "enter": "Visit the net loft",
+    "intro": [
+      {
+        "text": "Come in out of the wind and pull up a crate. Shall we see what you remember from the quay? No tricks, and nothing to lose."
+      }
+    ],
+    "questions": [
+      {
+        "id": "tally",
+        "ask": "Of all the stocks in my tally, how many are fished within healthy limits?",
+        "options": [
+          {
+            "text": "64.5%",
+            "right": true
+          },
+          {
+            "text": "Every single one"
+          },
+          {
+            "text": "Hardly any"
+          }
+        ],
+        "right": {
+          "text": "Right. 64.5% are fished within healthy limits. The other 35.5% are overfished.",
+          "src": [
+            2
+          ]
+        },
+        "wrong": {
+          "text": "Not quite. 64.5% are fished within healthy limits, and the other 35.5% are overfished.",
+          "src": [
+            2
+          ]
+        },
+        "stop": "stocks"
+      },
+      {
+        "id": "farms",
+        "ask": "Where do 51% of the fish and other water animals people produce come from now?",
+        "options": [
+          {
+            "text": "Fish farms",
+            "right": true
+          },
+          {
+            "text": "Fishing boats far out at sea"
+          },
+          {
+            "text": "Fish that fall with the rain"
+          }
+        ],
+        "right": {
+          "text": "Yes. Farms now raise 51% of them, and they overtook the wild catch only recently.",
+          "src": [
+            1
+          ]
+        },
+        "wrong": {
+          "text": "Not quite. Fish farms now raise 51% of them, more than the wild catch.",
+          "src": [
+            1
+          ]
+        },
+        "stop": "farms"
+      },
+      {
+        "id": "record",
+        "ask": "What does the record on each crate tell you?",
+        "options": [
+          {
+            "text": "Who caught the fish, where, and how",
+            "right": true
+          },
+          {
+            "text": "The fish's favourite song"
+          },
+          {
+            "text": "How the crate was painted"
+          }
+        ],
+        "right": {
+          "text": "That's it. A record that follows the fish from boat to plate helps show it was caught within the rules.",
+          "src": [
+            4
+          ]
+        },
+        "wrong": {
+          "text": "Good guess, but it tells you who caught the fish, where, and how. That helps show it was caught within the rules.",
+          "src": [
+            4
+          ]
+        },
+        "stop": "chain"
+      },
+      {
+        "id": "gate",
+        "ask": "How can a harbour help stop rule-breaking boats?",
+        "options": [
+          {
+            "text": "By refusing to let them land their catch",
+            "right": true
+          },
+          {
+            "text": "By lending them bigger nets"
+          },
+          {
+            "text": "By painting their boats a brighter colour"
+          }
+        ],
+        "right": {
+          "text": "Exactly. If they can't land their catch, it never reaches the market.",
+          "src": [
+            4
+          ]
+        },
+        "wrong": {
+          "text": "Not quite. A harbour can refuse to let them land their catch, so it never reaches the market.",
+          "src": [
+            4
+          ]
+        },
+        "stop": "honest"
+      },
+      {
+        "id": "heat",
+        "ask": "How much of the extra heat from our warming gases does the sea soak up?",
+        "options": [
+          {
+            "text": "90%",
+            "right": true
+          },
+          {
+            "text": "None of it"
+          },
+          {
+            "text": "Just a little"
+          }
+        ],
+        "right": {
+          "text": "Right. The sea soaks up 90% of the extra heat, and 30% of the carbon dioxide we release.",
+          "src": [
+            9
+          ]
+        },
+        "wrong": {
+          "text": "Not quite. The sea soaks up 90% of the extra heat, and 30% of the carbon dioxide we release.",
+          "src": [
+            9
+          ]
+        },
+        "stop": "ships"
+      }
+    ],
+    "score": "You knew {n} of {total}.",
+    "finish": [
+      {
+        "text": "That's the last of them. Whatever your score, you'll look at a fish stall a little differently now. Come back any time."
+      }
+    ],
+    "again": "Try the quiz again",
+    "leave": "Back to town",
+    "description": "Inside the Netmender's net loft above the quay: nets hung from the rafters to dry, coils of rope, a row of painted floats, a workbench with the tally board, a lantern, and a window looking out over the boats.",
+    "notYet": "Walk the quay with the Netmender first, then visit the net loft."
+  },
+  "surprises": {
+    "status": "chosen by the owner, November 2026: the cheeky gull, the crab and the pot, the harbour cat, and the lighthouse (all lines approved)",
+    "options": [
+      {
+        "id": "gulls",
+        "name": "The cheeky gull",
+        "what": "A gull swoops off the market roof, snatches a small fish from a crate and flaps away, with the stallholder waving a cloth after it. The other gulls settle back on the roof.",
+        "say": "A cheeky gull snatches a fish from a crate and flaps off, with the stallholder waving a cloth after it."
+      },
+      {
+        "id": "pot",
+        "name": "The crab and the pot",
+        "what": "A crab climbs out of a lobster pot on the quay, scuttles along the edge, thinks better of it, and clambers back in.",
+        "say": "A crab climbs out of a pot, scuttles along the quay, then thinks better of it and climbs back in."
+      },
+      {
+        "id": "cat",
+        "name": "The harbour cat",
+        "what": "The harbour cat creeps up on a fish crate, a fish flaps, and the cat leaps straight up in surprise, then sits and washes its paw as if nothing happened.",
+        "say": "The harbour cat creeps up on a crate, jumps as a fish flaps, then washes its paw as if nothing happened."
+      },
+      {
+        "id": "lighthouse",
+        "name": "The lighthouse",
+        "what": "Tap the lighthouse and its beam sweeps around the harbour twice, then settles.",
+        "say": "The lighthouse lamp sweeps its beam around the harbour twice, then settles."
+      }
+    ]
+  },
+  "keepsake": {
+    "about": "Stage 6 (#261): the keeper's notebook page at the end of the lesson. Its three big ideas are the one-line takeaways of these stops (already approved, with their sources); the line to try states no fact. Drafted by Claude and approved by the owner (#263). The line to try is the owner's wording (#262).",
+    "seal": "seal_harbour",
+    "ideas": [
+      "stocks",
+      "chain",
+      "ships"
+    ],
+    "try": "Next time you’re at a fish market, ask where the fish came from.",
+    "invite": "Drop by my net loft whenever you like. I've five questions waiting for you."
+  },
+  "roam": {
+    "about": "Free roam on the quay (stage 7, #264). Only people talk: 'characters' say lines ('before' until the Harbour's lesson is finished, 'after' once it is, 'night' at Night; each entry is one conversation, a single line or a list of lines that belong together (#276): tapping someone starts their next conversation, 'Next' carries it on, and the last conversation loops back to the first). The Netmender offers the lesson. 'surprises' are things that play a little scene when tapped (nothing shows on screen; 'says' is read out to screen readers); 'more' lists the other floats for keyboard and screen-reader visitors. The people's lines and the floats' words were drafted by Claude and approved by the owner with her changes (#281, 17 November 2026): no facts or numbers in them, so they need no sources.",
+    "who": "Who's here",
+    "goodbye": "Goodbye",
+    "keeper": {
+      "offer": [
+        "Ahoy there. Mind the nets. Shall I show you how this harbour keeps its fish coming?"
+      ],
+      "begin": "Begin the lesson",
+      "later": "Not yet"
+    },
+    "characters": [
+      {
+        "id": "stallholder",
+        "title": "The stallholder",
+        "lines": {
+          "before": [
+            [
+              "Fresh from the boats this morning!",
+              "Ask me where any fish came from. I can always tell you."
+            ],
+            [
+              "The gulls think this whole stall belongs to them.",
+              "Shoo! Off you go!"
+            ]
+          ],
+          "after": [
+            [
+              "You walked the quay with the Netmender?",
+              "Then you know why every crate comes with its own record."
+            ]
+          ],
+          "night": [
+            [
+              "The stall's closed for the night.",
+              "Come back when the boats come in."
+            ]
+          ]
+        }
+      },
+      {
+        "id": "customer",
+        "title": "A customer",
+        "lines": {
+          "before": [
+            [
+              "I always ask two things before I buy.",
+              "What's fresh today? And where was it caught?"
+            ],
+            [
+              "My basket's nearly full.",
+              "Just one more fish for supper."
+            ]
+          ],
+          "after": [
+            [
+              "Now you know the questions to ask, too.",
+              "The stallholder never minds."
+            ]
+          ],
+          "night": [
+            [
+              "Is it that late already?",
+              "Supper will be cold!"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "fisher",
+        "title": "A fisher",
+        "lines": {
+          "before": [
+            [
+              "Not a single bite all morning.",
+              "The fish must be having a lie-in."
+            ]
+          ],
+          "after": [
+            [
+              "If I catch a little one, I put it back.",
+              "Let it grow, I say."
+            ]
+          ],
+          "night": [
+            [
+              "One more cast, then home.",
+              "I promise."
+            ]
+          ]
+        }
+      },
+      {
+        "id": "officer",
+        "title": "The harbour officer",
+        "lines": {
+          "before": [
+            [
+              "Every boat that comes in shows me its papers.",
+              "No papers, no landing. That's the rule."
+            ],
+            [
+              "It's quiet just now.",
+              "I like quiet moments."
+            ]
+          ],
+          "after": [
+            [
+              "You saw me check a boat?",
+              "It takes time, but it keeps the harbour honest."
+            ]
+          ],
+          "night": [
+            "Even at night, I keep one eye on the harbour mouth."
+          ]
+        }
+      },
+      {
+        "id": "kite",
+        "title": "The girl with the kite",
+        "lines": {
+          "before": [
+            [
+              "Hello! Do you want to see my kite go higher?",
+              "Watch… the wind's pulling it right up!"
+            ],
+            [
+              "The ducks don't like my kite much.",
+              "Every time it swoops, they paddle off in a huff."
+            ],
+            [
+              "One day I'm going to fly it all the way to the lighthouse."
+            ]
+          ],
+          "after": [
+            [
+              "Were you down on the quay with the Netmender?",
+              "I like watching the boats come in from up here."
+            ],
+            [
+              "If you hold the string, you can feel the wind tugging.",
+              "It's like my kite wants to go out to sea!"
+            ]
+          ],
+          "night": [
+            [
+              "I'm meant to be home already.",
+              "Just one more swoop, then I'll wind it in."
+            ],
+            [
+              "Can you still see my kite up there?"
+            ]
+          ]
+        }
+      }
+    ],
+    "surprises": [
+      {
+        "id": "float",
+        "title": "A red and white float, behind a moored boat",
+        "says": "The float bobs up on a wave and spins round."
+      }
+    ],
+    "more": [
+      {
+        "id": "float:1",
+        "title": "A float caught in the drying nets",
+        "says": "The float bounces in the net and spins round."
+      },
+      {
+        "id": "float:2",
+        "title": "A float among the rocks, back by the land"
+      }
+    ]
+  },
+  "errands": [
+    {
+      "about": "The Harbour's errand (stage 7, owner's choice #264): the fisher with a rod has lost her three floats, and they bob in the water along the quay. Just for fun: no fact and no source. How it works, as on the Shore: nothing is marked; the fisher asks after her own lines when the visitor talks to her; a tally card shows a float and three dots while looking; tapping a float while helping lifts it out of the water and counts it. Where they hide (#275, harder than at first): one against the quay's own end wall, seen by looking down over the edge; one tucked behind the yellow moored boat, mostly hidden by its sail (#274); and one caught among the rocks along the land's shore, back past where you start. With open walking (#341, the owner's picks): one behind the yellow moored boat, as before; one caught in the nets drying beside the net loft; and one among the shore rocks near the quay, tucked between them. The float lines changed for #341 (the first and second titles, and the second's own says line) were drafted by Claude and approved by the owner as they stand (23 November 2026). The reward (owner's pick A, #273): the fisher finally catches a fish, which lands in her bucket, and from then on she catches one now and then while the visitor walks the quay. Every line below was drafted by Claude and approved by the owner (#281). The cat takes her very first fish from the bucket and eats it (#274).",
+      "id": "find-floats",
+      "type": "find",
+      "giver": "fisher",
+      "thing": "float",
+      "count": 3,
+      "icon": "float",
+      "ask": "Oh, and I've lost my floats! Three of them, red and white. The waves carried them off along the quay. Will you look out for them?",
+      "yes": "I'll look",
+      "no": "Not now",
+      "accepted": "Thank you! They bob about on the water, so watch the waves. Tap each one you spot.",
+      "progress": "You've spotted {n} so far. The rest can't have drifted far!",
+      "thanks": "All three! Now I can get back to fishing. Thank you!",
+      "done": [
+        [
+          "My floats are back, and the fish are biting at last!",
+          "Have a look in my bucket."
+        ]
+      ],
+      "cardDone": "All three! Tell the fisher.",
+      "cardCount": "{n} of {of} floats found",
+      "cardOf": "of {of} floats",
+      "found": "A float! That's {n} of 3.",
+      "allFound": "That's all three floats. Go back and tell the fisher.",
+      "reward": {
+        "id": "fisher-catch",
+        "says": "The fisher's line twitches: a bite at last! The harbour cat trots over, takes the fish from her bucket and eats it. From now on, she reels in a fish for her bucket every so often."
+      }
+    }
+  ]
+}

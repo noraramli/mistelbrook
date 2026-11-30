@@ -382,7 +382,8 @@ export function createGrove({ renderer, host, getLook, getMode, mkTag, lesson, c
     roots: { el: mkTag(L.roots, 'call'), pos: new THREE.Vector3(), anchor: 'call' },
     edge: { el: mkTag(L.edge, 'call'), pos: new THREE.Vector3(F0 + 0.4, 0.95, FRONT), anchor: 'call' },
     sea: { el: mkTag(L.sea, 'call'), pos: new THREE.Vector3(-12.8, 0.95, FRONT), anchor: 'call' },
-    hut: { el: mkTag(L.hut, 'call'), pos: new THREE.Vector3(14.2, 5.6, -0.8), anchor: 'call' },
+    // (#380) alt: if the buttons cover the spot over its roof (a sideways iPad, stop 6), it points at the hut's front wall instead
+    hut: { el: mkTag(L.hut, 'call'), pos: new THREE.Vector3(14.2, 5.6, -0.8), alt: new THREE.Vector3(13.9, 3.7, 0.1), anchor: 'call' },
     // over the forest, just above the dashed crests, where the gap between the two waves is clear
     ghost: { el: mkTag(L.ghost, 'call ghost'), pos: new THREE.Vector3(2.6, A0 + 0.12, FRONT), anchor: 'call' },
     silt: { el: mkTag(L.silt, 'call'), pos: new THREE.Vector3(-3.5, -0.35, FRONT - 0.3), anchor: 'call' },

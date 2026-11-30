@@ -30,7 +30,15 @@ export function placeTags(tags, cam, visible, w, h, minTop = 8, avoid = []) {
     if (v3.z > 1 || v3.z < -1 || Math.abs(v3.x) > 1.1 || Math.abs(v3.y) > 1.1) { t.el.style.opacity = 0; if (t.click || t.tap) t.el.style.pointerEvents = 'none'; return; }
     // inside a lesson, a label whose point is off the side of the screen stays hidden rather than pointing at nothing (#358)
     if (avoid.length && Math.abs(v3.x) > 1) { t.el.style.opacity = 0; return; }
-    { const y = (1 - v3.y) / 2 * h; shown.push({ t, x: (v3.x + 1) / 2 * w, y, y0: y, bw: t.el.offsetWidth, bh: t.el.offsetHeight, a: ANCHOR[t.anchor || 'above'] }); }
+    // (#380) a label whose point is hidden behind the buttons points at its other spot, if it has one, or hides: moved
+    // aside, it used to point at nothing ("The hut" over empty sky at the Shore's stop 6 on a sideways iPad)
+    const under = (px, py) => avoid.some((r) => px > r.left - 4 && px < r.right + 4 && py > r.top - 4 && py < r.bottom + 4);
+    let px = (v3.x + 1) / 2 * w, py = (1 - v3.y) / 2 * h;
+    if (under(px, py)) {
+      if (t.alt) { v3.copy(t.alt).project(cam); px = (v3.x + 1) / 2 * w; py = (1 - v3.y) / 2 * h; }
+      if (!t.alt || under(px, py) || Math.abs(v3.x) > 1) { t.el.style.opacity = 0; if (t.click || t.tap) t.el.style.pointerEvents = 'none'; return; }
+    }
+    shown.push({ t, x: px, y: py, x0: px, y0: py, bw: t.el.offsetWidth, bh: t.el.offsetHeight, a: ANCHOR[t.anchor || 'above'] });
   });
   shown.sort((a, b) => (b.t.prio || 0) - (a.t.prio || 0));
   const placed = [];
@@ -73,8 +81,16 @@ export function placeTags(tags, cam, visible, w, h, minTop = 8, avoid = []) {
       const left = b.r - (r.left - 8), down = r.bottom + 7 - b.t;
       if (down < left && down < 60) s.y += down; else s.x -= left;
       b = box(); } });
+    // (#380) a label on a stick that had to step aside keeps its stick leading to its own point, slanting if need be;
+    // one that would have to go far from it (what it names is at the screen's edge, by the buttons) hides instead
+    if (s.t.anchor === 'call' && Math.abs(s.x0 - s.x) > 60) { s.t.el.style.opacity = 0; if (s.t.click || s.t.tap) s.t.el.style.pointerEvents = 'none'; return; }
     placed.push(box());
     s.t.el.style.left = s.x.toFixed(1) + 'px'; s.t.el.style.top = s.y.toFixed(1) + 'px'; s.t.el.style.opacity = 1;
+    if (s.t.anchor === 'call') {
+      const dx = s.x0 - s.x, dy = s.y0 - s.y + 18, moved = Math.abs(dx) > 0.5 || Math.abs(dy - 18) > 0.5;
+      s.t.el.style.setProperty('--stick', moved ? Math.max(6, Math.hypot(dx, dy)).toFixed(1) + 'px' : '');
+      s.t.el.style.setProperty('--tilt', moved ? Math.atan2(-dx, dy).toFixed(4) + 'rad' : '');
+    }
     if (s.t.click || s.t.tap) s.t.el.style.pointerEvents = 'auto';
   });
 }

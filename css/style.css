@@ -150,7 +150,7 @@ body:not([data-mode]) .hud { display: none !important; }
 .tag.go { cursor: pointer; }
 
 .tag.call { transform: translate(-50%, calc(-100% - 18px)); }
-.tag.call::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1.5px; height: 18px; background: var(--ink); transform: translateX(-50%); }
+.tag.call::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1.5px; height: var(--stick, 18px); background: var(--ink); transform: translateX(-50%) rotate(var(--tilt, 0rad)); transform-origin: 50% 0; }   /* (#380) the stick slants to its point when the label steps aside */
 .tag.ghost { background: rgba(36, 55, 47, .62); color: #f4efe0; border: 1px dashed rgba(244, 239, 224, .8); }
 .tag.ghost::after { background: repeating-linear-gradient(rgba(244, 239, 224, .9) 0 4px, transparent 4px 7px); }
 /* a little sample of the dashed line, so the label clearly names it */

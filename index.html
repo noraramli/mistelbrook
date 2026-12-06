@@ -1,11 +1,14 @@
 <!doctype html>
 <html lang="en-GB">
 <head>
-<!-- Google Analytics: counts visits (the owner's request, 6 December 2026) -->
+<!-- Google Analytics: counts visits (the owner's request, 6 December 2026). Cookies only after the visitor says yes (js/core/consent.js). -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-4EHNTKJ4QH"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  // a visitor who said "Yes, remember me" on an earlier visit (js/core/consent.js saves it)
+  try { if (localStorage.getItem('mistelbrook-analytics') === 'yes') gtag('consent', 'update', { analytics_storage: 'granted' }); } catch (e) {}
   gtag('js', new Date());
   gtag('config', 'G-4EHNTKJ4QH');
 </script>
@@ -81,6 +84,7 @@
 <link rel="modulepreload" href="js/districts/mill/plot.js">
 <link rel="modulepreload" href="js/world/opening.js">
 <link rel="modulepreload" href="js/core/progress.js">
+<link rel="modulepreload" href="js/core/consent.js">
 <link rel="modulepreload" href="js/core/errands.js">
 <link rel="modulepreload" href="js/core/keepsakes.js">
 <link rel="modulepreload" href="js/core/roam.js">
@@ -153,8 +157,16 @@
       <div class="walker-more" id="walkerMore"><p class="walker-name" aria-live="polite"></p><button class="linkish" type="button" aria-controls="walkerBox" aria-expanded="false">Change a little</button></div>
       <div class="walker-box" id="walkerBox" hidden></div>
     </div>
-    <div><button class="btn" id="introEnter" type="button">Enter the town</button></div>
-    <p class="intro-foot">Built from public research. <button class="linkish" id="replay" type="button">Watch the opening again</button><button class="linkish" id="afresh" type="button" hidden>Start the town afresh</button><span class="counted">Visits are counted with Google Analytics.</span><span class="credit">© 2026 <a class="linkish" href="https://noraramli.github.io/" target="_blank" rel="noopener">Nora Ramli</a></span></p>
+    <div class="enter-bar">
+      <!-- the visitor's cookie choice (6 December 2026), until answered; "Cookie choice" in the footer opens it again. It shares
+           the foot with "Enter the town", so where the card scrolls (#370) both stay pinned and always show -->
+      <div class="cookie-ask" id="cookieAsk" role="group" aria-labelledby="cookieQ" data-after="introEnter" hidden>
+        <p id="cookieQ"><b>May the town remember you next time?</b> It helps us see how many neighbours return. This uses a Google Analytics cookie.</p>
+        <div class="cookie-btns"><button class="btn small ghost" id="cookieYes" type="button" aria-pressed="false">Yes, remember me</button><button class="btn small ghost" id="cookieNo" type="button" aria-pressed="false">No thanks</button></div>
+      </div>
+      <button class="btn" id="introEnter" type="button">Enter the town</button>
+    </div>
+    <p class="intro-foot">Built from public research. <button class="linkish" id="replay" type="button">Watch the opening again</button><button class="linkish" id="afresh" type="button" hidden>Start the town afresh</button><button class="linkish" id="cookieChoice" type="button" aria-controls="cookieAsk" aria-expanded="false">Cookie choice</button><span class="credit">© 2026 <a class="linkish" href="https://noraramli.github.io/" target="_blank" rel="noopener">Nora Ramli</a></span></p>
     <div class="afresh-ask" id="afreshAsk" role="group" aria-labelledby="afreshQ" hidden>
       <p id="afreshQ"><b>Start the town afresh?</b> The mist comes back over every district, as on your first visit. Your light and sound choices stay.</p>
       <div class="afresh-btns"><button class="btn small ghost" id="afreshNo" type="button">Keep my town</button><button class="btn small" id="afreshYes" type="button">Yes, start afresh</button></div>
@@ -315,6 +327,10 @@
   </div>
 </div>
 
+<script type="module" src="js/core/consent.js"></script>
 <script type="module" src="js/main.js" onerror="document.getElementById('loaderPct').hidden = true; document.getElementById('loaderText').textContent = 'The town could not be painted. Please reload the page.'"></script>
+<!-- GoatCounter: a second, cookie-free count of visits (6 December 2026) -->
+<script data-goatcounter="https://mistelbrook.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

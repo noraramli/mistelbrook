@@ -1,6 +1,14 @@
 <!doctype html>
 <html lang="en-GB">
 <head>
+<!-- Google Analytics: counts visits (the owner's request, 6 December 2026) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4EHNTKJ4QH"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-4EHNTKJ4QH');
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- (#378) phones don't open the game (the owner's firm choice): before anything else loads, they go to a sneak peek of the
@@ -28,6 +36,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <title>Mistelbrook</title>
 <meta name="description" content="Mistelbrook: a little town that grows as you learn. A cosy 3D world about how our planet works, built from public research.">
+<!-- so Google can find the site: Search Console's check, the one true address, and the site's name (6 December 2026) -->
+<meta name="google-site-verification" content="tTN6B-V9Mdi1TgA-Vl5CL9iG3BsFEsJpKbZS-eOHJZ0" />
+<link rel="canonical" href="https://mistelbrook.org/">
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@type": "WebSite", "name": "Mistelbrook", "url": "https://mistelbrook.org/" }
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap">
@@ -140,7 +154,7 @@
       <div class="walker-box" id="walkerBox" hidden></div>
     </div>
     <div><button class="btn" id="introEnter" type="button">Enter the town</button></div>
-    <p class="intro-foot">Built from public research. <button class="linkish" id="replay" type="button">Watch the opening again</button><button class="linkish" id="afresh" type="button" hidden>Start the town afresh</button><span class="credit">© 2026 <a class="linkish" href="https://noraramli.github.io/" target="_blank" rel="noopener">Nora Ramli</a></span></p>
+    <p class="intro-foot">Built from public research. <button class="linkish" id="replay" type="button">Watch the opening again</button><button class="linkish" id="afresh" type="button" hidden>Start the town afresh</button><span class="counted">Visits are counted with Google Analytics.</span><span class="credit">© 2026 <a class="linkish" href="https://noraramli.github.io/" target="_blank" rel="noopener">Nora Ramli</a></span></p>
     <div class="afresh-ask" id="afreshAsk" role="group" aria-labelledby="afreshQ" hidden>
       <p id="afreshQ"><b>Start the town afresh?</b> The mist comes back over every district, as on your first visit. Your light and sound choices stay.</p>
       <div class="afresh-btns"><button class="btn small ghost" id="afreshNo" type="button">Keep my town</button><button class="btn small" id="afreshYes" type="button">Yes, start afresh</button></div>

@@ -68,6 +68,8 @@ export function createOpening({ town, host, setMode, getMode, reframe, onEnter }
   }
   function closeIntro() {
     if (getMode() !== 'intro') return;
+    // count each entry into the town in Google Analytics (6 December 2026); never in the way if it's blocked
+    try { if (window.gtag) window.gtag('event', 'enter_town'); } catch (e) {}
     setMode('transition');
     const el = $('intro'); el.classList.add('gone'); setTimeout(() => { el.hidden = true; }, 800);
     reframe();

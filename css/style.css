@@ -406,6 +406,8 @@ input[type=range] { width: 100%; accent-color: var(--tide); }
 #lightNote:empty { display: none; }
 .intro-foot { font-size: 13.5px; color: var(--ink-soft); margin: 0; }
 .intro-foot { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
+/* "Visits are counted with Google Analytics." on a line of its own (6 December 2026) */
+.intro-foot .counted { flex-basis: 100%; margin-top: 2px; }
 /* the maker's credit, on the intro card only (#364): a line of its own at the very bottom */
 .intro-foot .credit { flex-basis: 100%; border-top: 1px solid var(--rule); margin-top: 14px; padding-top: 14px; margin-bottom: -8px; }
 .intro-foot > .linkish { height: 30px; padding: 0 4px; margin: 0; }

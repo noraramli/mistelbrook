@@ -70,6 +70,8 @@ export function createOpening({ town, host, setMode, getMode, reframe, onEnter }
     if (getMode() !== 'intro') return;
     // count each entry into the town in Google Analytics (6 December 2026); never in the way if it's blocked
     try { if (window.gtag) window.gtag('event', 'enter_town'); } catch (e) {}
+    // and in GoatCounter, the cookie-free count
+    try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: 'enter_town', title: 'Enter the town', event: true }); } catch (e) {}
     setMode('transition');
     const el = $('intro'); el.classList.add('gone'); setTimeout(() => { el.hidden = true; }, 800);
     reframe();

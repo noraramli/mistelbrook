@@ -173,7 +173,7 @@ async function boot(shore, districts, lessons) {
   }
   function closeWalkerCard(back = true) {
     if ($('walkerCard').hidden) return false;
-    $('walkerCard').hidden = true; $('introEnter').parentElement.before($('walkerPick'));
+    $('walkerCard').hidden = true; $('introSound').parentElement.after($('walkerPick'));
     if (walkerLook !== pickedFrom) redrawWalkerPics(); else picker.release();
     if (back) $('viewBtn').focus({ preventScroll: true });
     return true;

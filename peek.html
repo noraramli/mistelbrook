@@ -1,11 +1,14 @@
 <!doctype html>
 <html lang="en-GB">
 <head>
-<!-- Google Analytics: counts visits (the owner's request, 6 December 2026) -->
+<!-- Google Analytics: counts visits (the owner's request, 6 December 2026). Cookies only after the visitor says yes (js/core/consent.js). -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-4EHNTKJ4QH"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  // a visitor who said "Yes, remember me" on an earlier visit (js/core/consent.js saves it)
+  try { if (localStorage.getItem('mistelbrook-analytics') === 'yes') gtag('consent', 'update', { analytics_storage: 'granted' }); } catch (e) {}
   gtag('js', new Date());
   gtag('config', 'G-4EHNTKJ4QH');
 </script>
@@ -62,6 +65,9 @@ body.ready #stage, body.ready #peekCard { opacity: 1; }
 #peekLine { margin: 2px 0 0; font: 500 19px/1.35 var(--font-body); color: var(--ink); text-wrap: balance; }
 #peekMore { margin: 0; font: 400 16px/1.4 var(--font-body); color: var(--ink-soft); text-wrap: balance; }
 #peekCopy { margin-top: 4px; }
+#peekCard .cookie-ask { text-align: left; font-size: 14.5px; padding: 10px 12px; }
+#peekCard #cookieChoice { padding: 4px; font-size: 13px; }
+#peekCard .cookie-btns .btn { padding: 8px 6px; font-size: 13px; letter-spacing: .03em; white-space: nowrap; }
 #peekDone { margin: 0; min-height: 1.4em; font: italic 400 15px/1.4 var(--font-body); color: var(--tide); }
 /* held sideways, the note sits to one side and the town fills the rest */
 @media (orientation: landscape) {
@@ -80,7 +86,16 @@ body.ready #stage, body.ready #peekCard { opacity: 1; }
   <p id="peekMore"></p>
   <button class="btn" id="peekCopy" type="button"></button>
   <p id="peekDone" role="status" aria-live="polite"></p>
+  <div class="cookie-ask" id="cookieAsk" role="group" aria-labelledby="cookieQ" data-after="cookieChoice" hidden>
+    <p id="cookieQ"><b>May the town remember you next time?</b> It helps us see how many neighbours return. This uses a Google Analytics cookie.</p>
+    <div class="cookie-btns"><button class="btn small ghost" id="cookieYes" type="button" aria-pressed="false">Yes, remember me</button><button class="btn small ghost" id="cookieNo" type="button" aria-pressed="false">No thanks</button></div>
+  </div>
+  <button class="linkish" id="cookieChoice" type="button" aria-controls="cookieAsk" aria-expanded="false" data-swap hidden>Cookie choice</button>
 </main>
 <script type="module" src="js/peek.js"></script>
+<script type="module" src="js/core/consent.js"></script>
+<!-- GoatCounter: a second, cookie-free count of visits (6 December 2026) -->
+<script data-goatcounter="https://mistelbrook.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

@@ -9,6 +9,9 @@ import { $, mulberry32, lerp, clamp, smooth, ease, part, bake, glow, points, red
 import { makeMillwright, makePerson } from '../../core/characters.js';
 import { createOpenWalk } from '../../core/openwalk.js';
 import { READY, personOf, eyeOf, SCALE, makeWalker } from '../../core/walker.js';
+import { createHillLife, HILL_LOOKS } from './hill-life.js';
+import { createWeather, weatherOfDay } from '../../core/weather.js';
+import { createCurioSpot } from '../../core/curios.js';
 
 // the hill's people, made like the keepers (#266), in the looks the owner picked (#285); grown-up size beside the
 // Millwright, as on the quay
@@ -21,7 +24,7 @@ export const MILL_LOOKS = {
   child2: { child: true, height: 0.62, top: 0x7f6c9e, stripes: 0xefe3cf, legs: 0x5a4636, hat: 'beanie', hatCol: 0xc46f63, hair: 0x2a1f1a, skin: 0xc98f6c }   // the warm brown of sketch A's second child (#287)
 };
 // the four who can be talked to, for their portraits (the furnace-keeper's portrait shows him with his shovel)
-export const MILL_TALKERS = { furnacekeeper: { ...MILL_LOOKS.furnacekeeper, hold: 'shovel' }, watermiller: MILL_LOOKS.watermiller, miller: MILL_LOOKS.miller, children: MILL_LOOKS.children };
+export const MILL_TALKERS = { furnacekeeper: { ...MILL_LOOKS.furnacekeeper, hold: 'shovel' }, watermiller: MILL_LOOKS.watermiller, miller: MILL_LOOKS.miller, children: MILL_LOOKS.children, washer: HILL_LOOKS.washer };
 import { STONE, WOOD, DARKWOOD, PLANK, ROPE, windmill as buildWindmill, watermill as buildWatermill, sunCottage, furnaceHouse, fuelHeap, tree, ribbon } from './parts.js';
 
 // the hill's profile along x: a flat summit, a long slope on the left and a steeper one on the right
@@ -66,7 +69,7 @@ const onBend = (x, z) => {
 const walkGround = (x, z) => plainGround(x, z) + onBend(x, z);
 const plainGround = (x, z) => (inPond(x, [TOPP[0] - 0.27, TOPP[1] + 0.27]) && Math.abs(z - LANE) < 0.47 ? DECK : z > FRONT ? frontY(x, z) : z < BACK ? backY(x, z) : base(x));
 
-export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {} }) {
+export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {}, getKey: lightKey = () => 'morning' }) {
   const C = lesson.controls, Lw = lesson.labels;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xd3e6df, 45, 130);
@@ -728,7 +731,7 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {} 
   }
 
   // ---------- the moving parts ----------
-  let look = null, night = 0;
+  let look = null, night = 0, sunBase = 2.2;
   let birdA = 0, birdT = null;   // how far round their circle the birds have flown, and when
   let hazeGold = 0;   // how golden the light is, for the warming shimmer's colour
   const sp = reduced ? 0.4 : 1;
@@ -737,7 +740,7 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {} 
     const k = (rate) => Math.min(1, dt * rate);
     S.wind += (S.windTo - S.wind) * k(0.8); S.sunny += (S.sunnyTo - S.sunny) * k(1.2); S.burn += (S.burnTo - S.burn) * k(1.2); S.haze += (S.hazeTo - S.haze) * k(S.hazeTo > S.haze ? 0.18 : 0.8);
     const dusk0 = S.dusk; S.dusk += (S.duskTo - S.dusk) * k(reduced ? 3 : 0.9); if (Math.abs(S.dusk - dusk0) > 1e-4) relight();
-    mill.sails.rotation.z -= dt * 1.4 * S.wind * sp;
+    mill.sails.rotation.z -= dt * 1.4 * S.wind * sp * (walk.on ? weather.now.wind : 1);   // (#471) a breezy day turns them faster
     mill.vane.rotation.y = Math.sin(t * 0.3) * 0.25 * S.wind;
     water.wheel.rotation.z -= dt * 1.2 * sp;     // the waterwheel on the stream always turns
     const nightish = Math.max(night, S.dusk);
@@ -766,7 +769,7 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {} 
     for (const r of ripples) {
       const top = r.box.position.y + r.box.scale.y, pa = r.m.geometry.attributes.position, b = r.base;
       r.m.position.y = top + 0.01; r.m.visible = r.box.scale.y > 0.02;
-      for (let i = 0; i < pa.count; i++) { const x = b[i * 3] + r.m.position.x, z = b[i * 3 + 2] + r.m.position.z; pa.array[i * 3 + 1] = (Math.sin(x * 2.6 + t * 1.4 * sp) + Math.sin(z * 3.1 - t * 1.1 * sp) * 0.7) * 0.012; }
+      for (let i = 0; i < pa.count; i++) { const x = b[i * 3] + r.m.position.x, z = b[i * 3 + 2] + r.m.position.z; pa.array[i * 3 + 1] = (Math.sin(x * 2.6 + t * 1.4 * sp) + Math.sin(z * 3.1 - t * 1.1 * sp) * 0.7) * 0.012 * (walk.on ? weather.now.waves : 1); }
       pa.needsUpdate = true;   // (#362: flat-shaded, so it needs no new normals)
       r.seed.forEach(([x, z, ph], i) => { const k = (t * 0.06 * sp + ph) % 1; r.glint.arr[i * 3] = x + Math.sin(t * 0.3 + ph) * 0.25; r.glint.arr[i * 3 + 1] = top + 0.03; r.glint.arr[i * 3 + 2] = z + (k - 0.5) * 0.4; });
       r.glint.geo.attributes.position.needsUpdate = true; r.glint.p.material.opacity = r.m.visible ? 0.5 + 0.35 * Math.abs(Math.sin(t * 1.7)) * (1 - night * 0.5) : 0;
@@ -802,7 +805,7 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {} 
     // through the seam between them as the waves rise and fall, #332)
     for (let i = 0; i < spos.count; i++) {
       const x = seaBase[i * 3] + sea.position.x, z = seaBase[i * 3 + 2] + sea.position.z, w = walk.on ? clamp((FRONT - z) / 4, 0, 1) : 1;
-      spos.array[i * 3 + 1] = seaAt(x, z, t) * w - 0.02 * (1 - w);
+      spos.array[i * 3 + 1] = seaAt(x, z, t) * w * (walk.on ? weather.now.waves : 1) - 0.02 * (1 - w);
     }
     spos.needsUpdate = true;
     barge.position.y = seaAt(barge.position.x, barge.position.z, t) + 0.1; barge.rotation.z = Math.sin(t * 0.8) * 0.02;
@@ -859,7 +862,9 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {} 
     for (let i = 0; i < 24; i++) { const [a, r, h2, s] = kSeed[i]; const aa = a + t * s * 0.5; keeperSparks.arr[i * 3] = Math.cos(aa) * r; keeperSparks.arr[i * 3 + 1] = (h2 + t * 0.25 * s) % 1.8; keeperSparks.arr[i * 3 + 2] = Math.sin(aa) * r; }
     keeperSparks.geo.attributes.position.needsUpdate = true;
     keeperSparks.p.material.opacity = 0.35 + nightish * 0.5;
-    if (walk.on) { attendUpdate(dt); farShips.forEach((g) => { g.position.y = Math.sin(t * 0.6 + g.userData.p) * 0.06; g.rotation.z = Math.sin(t * 0.5 + g.userData.p) * 0.02; }); }
+    curio.update(dt);
+    if (walk.on) { weather.update(t, dt, lightKey()); sun.intensity = sunBase * (1 - weather.now.dim); scene.fog.near = 16 - 6 * weather.now.fog; scene.fog.far = 150 - 90 * weather.now.fog; }
+    if (walk.on) { life.update(t, dt, night); attendUpdate(dt); farShips.forEach((g) => { g.position.y = Math.sin(t * 0.6 + g.userData.p) * 0.06; g.rotation.z = Math.sin(t * 0.5 + g.userData.p) * 0.02; }); }
   }
 
   // ---------- free roam: walking up the hill at eye level (stage 8, #283, #286, first look) ----------
@@ -1049,8 +1054,29 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {} 
     part(new THREE.CapsuleGeometry(0.05, 0.16, 3, 6), 0xc9b48a, { x: 0.3, y: 1.05, z: -0.02, rx: Math.PI / 2 - 0.3 }), part(new THREE.TorusGeometry(0.045, 0.011, 3, 8), 0x8a6a4e, { x: 0.27, y: 1.06, z: 0.06 })], sack);
   sack.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.userData.self = true; } });
   dressWalker(READY[0]);   // until the page dresses them as chosen
+  // life on the hill while walking about (#469): flowers, butterflies, grasshoppers, dandelions, sheep, frogs, washing day
+  const life = createHillLife({ world, shapes: SHAPES, ground: walkGround, LANE, FRONT, BACK, X0, X1, PH,
+    POND_Y: (x) => (x < 5 ? PEAK - 0.062 : FOOT - 0.062), walking: () => walk.on, me: () => me(), camera,
+    getKey: () => (night > 0.5 ? 'night' : 'day'), getWind: () => S.wind * weather.now.wind, isClear: () => weather.clear });
+  // (#471) the weather of the day, the whole town's: rain rings on the ponds and the sea, puddles on the cart track, a
+  // rainbow far out over the sea, mist lying low over the fields past the hedges and over the sea
+  const weather = createWeather({ scene, camera, groundAt: walkGround,
+    puddles: [[-8.9, 1.45, 0.26, 0.3], [-11.0, 1.6, 0.22, -0.4], [2.5, 1.5, 0.22, 0.8], [11.6, 3.3, 0.26, 0.1]],
+    rainbow: { x: -78, y: -4, z: 8, r: 30, ry: Math.PI / 2 },
+    mistSpots: [[-22, 0, 0, 12], [-26, 0, 16, 14], [-20, 0, -13, 12], [-6, 0, 15, 11], [6, 0, 14, 11], [17, 0, 12, 10], [-4, 0, -13, 10], [8, 0, -13, 10], [19, 0, -4, 9]],
+    onWater: (x, z) => x < X0 - 0.3 || (Math.abs(z - 0.3) < 1.8 && (inPond(x, [TOPP[0] + 0.1, TOPP[1] - 0.1]) || inPond(x, [BOTP[0] + 0.1, BOTP[1] - 0.1])) && Math.abs(z - LANE) > 0.5),
+    waterY: (x, z) => (x < X0 - 0.3 ? 0.02 : x < 5 ? PEAK - 0.07 : FOOT - 0.06) });
+  window.__hillWeather = weather;
+  // (#472) a curio, hidden somewhere different each visit, never marked: round the hill, the cottage garden and the
+  // fields, each spot measured clear of everything solid and reachable on foot
+  // (#472) the spots: by the front hedge, by the gate, under the tree behind the top pond, by the furnace house, in
+  // front of the bottom pond, by the cottage, by the back hedge, and beside the windmill; every one reached by a path
+  // from where you arrive and seen from where you can stand nearby
+  const CURIO_SPOTS = [[0, 8.3], [13.2, 4.4], [-1.2, -4.4], [-10.6, 1.2], [9.3, 2.6], [-6.4, 1.2], [-6, -8.3], [2.6, -1.6]];
+  const curio = createCurioSpot({ parent: world, groundAt: walkGround, spots: CURIO_SPOTS, mat: worldMat });
+  window.__hillCurio = curio;
   const walk = createOpenWalk({ camera, controls, shapes: SHAPES, bounds: WB, groundAt: walkGround, walker: walkerGroup, eye: () => eyeOf(myLook), speed: 1.4, radius: 0.19,   // brisk: 1.1 felt slow (#332)
-    movers: () => hens.filter((h) => h.g.visible && !h.home).map((h) => ({ x: h.g.position.x, z: h.g.position.z, r: 0.14 })) });
+    movers: () => [...hens.filter((h) => h.g.visible && !h.home).map((h) => ({ x: h.g.position.x, z: h.g.position.z, r: 0.14 })), ...life.movers()] });
   // where the visitor is, for people who turn to look at them (through your eyes, that's the camera)
   const me = () => (walk.on ? walkerGroup.position : camera.position);
   const planks = null;
@@ -1064,6 +1090,8 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {} 
   spot('keeper', keeper.g, 0.36, 0.7, 0.8);
   spot('furnacekeeper', worker); spot('watermiller', watermiller); spot('miller', miller);
   spot('children', kidA); spot('children', kidB);    // either child answers for both
+  spot('washer', life.washer.g);
+  window.__hillLife = life; setTimeout(() => { window.__hillWalk = walk; window.__hillCam = camera; });   // for checking
   // nobody walks through people
   personAt(keeper.g, 0.36); personAt(worker); personAt(watermiller); personAt(miller); personAt(kidA, 0.34); personAt(kidB);
   // the Millwright waits on the windmill's flat top, just across the footbridge, so you meet her on level ground
@@ -1263,20 +1291,22 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {} 
     keeper.g.position.copy(ROAM_KEEPER); keeperWalk = null;
     enterStop('light', true);     // the furnace burns and the sails turn while you walk
     S.level = 0.85;                // the top pond sits near its brim, so it reads as a pond, not a pit (the lesson sets its own level)
+    weather.start(weatherOfDay(), lightKey());   // before the life, so the neighbour knows whether it has cleared
+    life.start(); life.fade(false, 1);
     shade(true);
     frameView(true);
   }
   function walkStop(fade) {
     if (!walk.on) return;
     shade(false);
-    walk.stop(); scene.fog.near = 45; scene.fog.far = 130;
+    walk.stop(); weather.stop(); relight(); scene.fog.near = 45; scene.fog.far = 130;
     // a hen already shooed goes straight home for the lesson; one still out hides until you walk again
     hens.forEach((h) => { if (h.home) henAtHome(h); h.g.visible = h.home; });
     cutaway.forEach((o) => { o.visible = true; });
-    const done = () => { world.visible = false; worldMat.transparent = false; worldMat.opacity = 1; worldMat.needsUpdate = true; };
+    const done = () => { world.visible = false; worldMat.transparent = false; worldMat.opacity = 1; worldMat.needsUpdate = true; life.fade(false, 1); };
     if (!fade || reduced) { done(); return; }
     worldMat.transparent = true; worldMat.needsUpdate = true;
-    tween(1.3, (e) => { worldMat.opacity = 1 - e; }, done);
+    tween(1.3, (e) => { worldMat.opacity = 1 - e; life.fade(true, 1 - e); weather.fade(1 - e); }, done);
   }
 
   // keep the action in the space between the top bar and the dialogue box
@@ -1295,7 +1325,7 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {} 
     const Lk = look; if (!Lk) return;
     const d = S.dusk * (1 - Lk.night), n = Math.max(Lk.night, S.dusk * 0.9);
     scene.background = new THREE.Color(mixHex(Lk.bg, 0x22324a, d * 0.85)); scene.fog.color.copy(scene.background);
-    sun.color.set(mixHex(Lk.sun[0], 0xa9bde8, d)); sun.intensity = Lk.sun[1] * (1 - d * 0.65);
+    sun.color.set(mixHex(Lk.sun[0], 0xa9bde8, d)); sun.intensity = sunBase = Lk.sun[1] * (1 - d * 0.65);
     sun.position.set(4 - Lk.sunPos[0] * 0.4, Lk.sunPos[1] * 0.9, Math.abs(Lk.sunPos[2]) + 12); shade();
     hemi.color.set(mixHex(Lk.hemi[0], 0x8a9cc4, n)); hemi.groundColor.set(mixHex(Lk.hemi[1], 0x46506a, n)); hemi.intensity = lerp(Lk.hemi[2], 0.78, d) * (1 + n * 0.6);
     fill.intensity = n * 1.5;
@@ -1356,19 +1386,24 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {} 
 
   return { scene, camera, controls, update, frameView, applyLook, flyTo, arrive, setShow, setControls, setCleared() {}, tags: tagList, isTagOn: (t) => t.on,
     // free roam (stage 8)
-    roamSpots, pickables: () => roamHits, setRoam() {}, surprise: henSurprise, hasSpot: (id) => /^hen(:\d)?$/.test(id),
+    roamSpots, pickables: () => (curio.now ? [...roamHits, curio.hit] : roamHits), setRoam() {}, here: (id) => life.present(id), surprise: henSurprise, hasSpot: (id) => /^hen(:\d)?$/.test(id) || (id === 'curio:0' && !!curio.now),
+    // (#472) the day's curio: hidden on arrival; picked up, it hops into your hands
+    setCurio: (finds, found) => curio.set(finds, found),
+    takeCurio: () => curio.take(walk.on && walk.mode === 'self' ? walkerGroup.position.clone().setY(walkerGroup.position.y + 0.57) : camera.position.clone().setY(camera.position.y - 0.35)),
     setCarry(on) { if (sack.visible !== !!on) { sack.visible = !!on; carryArm(!!on); } },   // the flour sack (#351)
     errandOn, thingOf, collect: henCollect, setReward(id, on) { if (id === 'mill-bread') { loaf.visible = on; steamAmt.k = on ? 0.75 : 0; walk.rebuild(); } },
     attend(id) {
-      attendId = id;
+      attendId = id; life.talk(id);
       // seeing yourself, the view turns to the person you're talking to (their face, past your shoulder)
       const who = id && roamSpots[id] && roamSpots[id].follow;
       walk.talkTo(who ? () => { who.getWorldPosition(_head); _head.y += (id === 'children' ? 0.62 : 0.95); return _head; } : null);
     },
     // open walking (#332, #333): walk up to someone before talking; see yourself or see through your own eyes
     approach(id, done) {
+      if (id === 'curio:0') { if (!curio.now || !walk.on) { done(); return; } curio.g.getWorldPosition(_head); walk.approach(_head, done, 0.6); return; }
       const hen = id.startsWith('hen:') ? hens[+id.split(':')[1]] : null, o = hen ? hen.g : roamSpots[id] && roamSpots[id].follow;
       if (!o || !walk.on || (hen && (hen.home || hen.route))) { done(); return; }
+      life.hold(id);
       o.getWorldPosition(_head); walk.approach(_head, done, hen ? 0.6 : undefined);
     },
     setView(m) { walk.setMode(m); frameView(true); }, get view() { return walk.mode; },

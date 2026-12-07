@@ -1169,7 +1169,181 @@
               "Can you still see my kite up there?"
             ]
           ]
-        }
+        },
+        "moves": [
+          {
+            "when": "before",
+            "chat": 1,
+            "line": 2,
+            "do": "climb"
+          },
+          {
+            "when": "before",
+            "chat": 2,
+            "line": 2,
+            "do": "swoop"
+          },
+          {
+            "when": "night",
+            "chat": 1,
+            "line": 2,
+            "do": "swoop"
+          }
+        ]
+      },
+      {
+        "id": "shopper",
+        "title": "A shopper",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "The plums look lovely today. I always buy too many."
+          ]
+        },
+        "approved": "Claude's draft, approved by the owner as it stands, #462 (7 December 2026)"
+      },
+      {
+        "id": "baker",
+        "title": "The baker",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "Bread for the stall, still warm. Can you smell it?"
+          ]
+        },
+        "approved": "Claude's draft, approved by the owner as it stands, #462 (7 December 2026)"
+      },
+      {
+        "id": "sweeper",
+        "title": "The sweeper",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "Sand, feathers, bits of net… there's always something to sweep on a quay."
+          ]
+        },
+        "approved": "Claude's draft, approved by the owner as it stands, #462 (7 December 2026)"
+      },
+      {
+        "id": "chat",
+        "title": "Two neighbours",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "Oh, hello! We were just talking about the weather. We always are."
+          ]
+        },
+        "approved": "Claude's draft, approved by the owner as it stands, #462 (7 December 2026)"
+      },
+      {
+        "id": "couple",
+        "title": "The old couple",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "We sit here most evenings. The sea's never the same twice."
+          ]
+        },
+        "approved": "Claude's draft, approved by the owner as it stands, #462 (7 December 2026)"
+      },
+      {
+        "id": "mender",
+        "title": "The net mender",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "One knot at a time. That's the only way to mend a net."
+          ]
+        },
+        "approved": "Claude's draft, approved by the owner as it stands, #462 (7 December 2026)"
+      },
+      {
+        "id": "painter",
+        "title": "The painter",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "I'm trying to paint the light on the water. It keeps changing on me!"
+          ]
+        },
+        "approved": "Claude's draft, approved by the owner as it stands, #462 (7 December 2026)"
+      },
+      {
+        "id": "picnic",
+        "title": "A picnic",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "There's plenty of sandwiches here. Just keep an eye on the gulls."
+          ]
+        },
+        "approved": "Claude's draft, approved by the owner as it stands, #462 (7 December 2026)"
+      },
+      {
+        "id": "dogwalker",
+        "title": "The dog walker",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "Say hello! He's very friendly, just a bit nosy."
+          ]
+        },
+        "approved": "Claude's draft, approved by the owner as it stands, #462 (7 December 2026)"
+      },
+      {
+        "id": "pedlar",
+        "title": "The pedlar",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "Ribbons, buttons, a spoon or two. Everything a cottage might need."
+          ]
+        },
+        "approved": "Claude's draft, approved by the owner as it stands, #462 (7 December 2026)"
+      },
+      {
+        "id": "postman",
+        "title": "The postman",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "A letter for the cottage. I hope it's good news."
+          ]
+        },
+        "approved": "Claude's draft, approved by the owner as it stands, #462 (7 December 2026)"
+      },
+      {
+        "id": "lamplighter",
+        "title": "The lamplighter",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "Three lamps on the green, then home for my supper."
+          ]
+        },
+        "approved": "Claude's draft, approved by the owner as it stands, #462 (7 December 2026)"
+      },
+      {
+        "id": "furnace",
+        "title": "The furnace-keeper",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "I've walked all the way from the Mill for some fish."
+          ]
+        },
+        "approved": "Claude's draft, approved by the owner as it stands, #462 (7 December 2026)"
+      },
+      {
+        "id": "child",
+        "title": "The child from the Shore",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "I've found a crab and a shiny pebble already!"
+          ]
+        },
+        "approved": "Claude's draft, approved by the owner as it stands, #462 (7 December 2026)"
       }
     ],
     "surprises": [
@@ -1222,5 +1396,40 @@
         "says": "The fisher's line twitches: a bite at last! The harbour cat trots over, takes the fish from her bucket and eats it. From now on, she reels in a fish for her bucket every so often."
       }
     }
-  ]
+  ],
+  "curios": {
+    "about": "Curios on the quay (#455): small finds hidden in a different spot each visit while walking about. Claude's drafts, approved by the owner as they stand (#462, 7 December 2026). No facts.",
+    "finds": [
+      {
+        "id": "seaglass",
+        "name": "A piece of sea glass",
+        "line": "Green and smooth. The waves have worn its sharp edges soft."
+      },
+      {
+        "id": "shell",
+        "name": "A spiral shell",
+        "line": "Pale pink inside, and it fits in the palm of your hand."
+      },
+      {
+        "id": "feather",
+        "name": "A gull's feather",
+        "line": "Grey at the tip and white at the root, and as light as a breath."
+      },
+      {
+        "id": "button",
+        "name": "A brass button",
+        "line": "Lost from somebody's coat. It still shines when you rub it."
+      },
+      {
+        "id": "key",
+        "name": "A little old key",
+        "line": "Nobody remembers what it opens any more."
+      },
+      {
+        "id": "fish",
+        "name": "A wooden fish",
+        "line": "Somebody carved it from driftwood, and gave it a tiny smile."
+      }
+    ]
+  }
 }

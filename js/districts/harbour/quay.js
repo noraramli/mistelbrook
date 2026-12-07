@@ -26,17 +26,25 @@ const LOOKS = {
 };
 const villager = (look, h = PH) => makePerson(LOOKS[look], h).g;
 // the four people who can be talked to on the quay, for their portraits in the dialogue box (stage 7)
-export const QUAY_TALKERS = { stallholder: LOOKS.stallholder, customer: LOOKS.customer, fisher: LOOKS.fisher, officer: LOOKS.officer, kite: LOOKS.kite };
+export const QUAY_TALKERS = { stallholder: LOOKS.stallholder, customer: LOOKS.customer, fisher: LOOKS.fisher, officer: LOOKS.officer, kite: LOOKS.kite,
+  // (#461) the quay's new people each say one line, with their own portrait (a group shows one of them; the Shore's child
+  // has the child's own portrait; a group shows them all, #463). Their pictures are kept under 'q' + their name (#463: the Commons has a baker of its
+  // own, whose picture replaced the quay baker's)
+  ...Object.fromEntries(['shopper', 'baker', 'sweeper', 'mender', 'painter', 'dogwalker', 'pedlar', 'postman', 'lamplighter', 'furnace'].map((id) => ['q' + id, LIFE_LOOKS[id]])),
+  qchat: [LIFE_LOOKS.chatA, LIFE_LOOKS.chatB], qcouple: [LIFE_LOOKS.gran, LIFE_LOOKS.grandad], qpicnic: [LIFE_LOOKS.picnicA, LIFE_LOOKS.picnicKid, LIFE_LOOKS.picnicB] };
 // every look on the quay, for sketch pages (#278)
 export const QUAY_LOOKS = LOOKS;
 import { createOpenWalk } from '../../core/openwalk.js';
 import { READY, personOf, eyeOf, SCALE, makeWalker } from '../../core/walker.js';
 import { vcMat } from '../../core/helpers.js';
+import { createQuayLife, LIFE_LOOKS } from './quay-life.js';
+import { createWeather, weatherOfDay } from '../../core/weather.js';
+import { CURIO_PARTS, pickCurio } from '../../core/curios.js';
 
 const STONE = 0xb9b2a2, WOOD = 0x8c6b4b, DARKWOOD = 0x5e4634, PLANK = 0xa07c58, ROPE = 0xc9b48a, CREAM = 0xefe7d8;
 const FRONT = 2.2, QX0 = -19, QX1 = -2, BX0 = 6, BX1 = 11, TOP = 0.4;   // the slice's front, quay, breakwater and quay top
 
-export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, icons }) {
+export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, icons, getKey = () => 'morning', isOpen = () => false, childLook = 'C' }) {
   const C = lesson.controls, Lw = lesson.labels;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xd3e6df, 40, 110);
@@ -328,6 +336,19 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
     bake([part(new THREE.ShapeGeometry(k), 0xc46f63, { n: 0.06 }), ...[0, 1, 2].map((j) => part(new THREE.BoxGeometry(0.08, 0.04, 0.02), [0xf5d36b, 0x9cc4b8, 0xe8a7b4][j], { y: -0.55 - j * 0.16 }))], kite, { mat: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), receive: false }); }
   kite.scale.setScalar(1.5);
   const KITE_AT = new THREE.Vector3(KID.x - 1.2, TOP + 4.2, KID.z - 3.6), KITE_HAND = new THREE.Vector3(0.24, 1.2, 0.26);
+  // (#454) the kite's swoop as you pass (its lowest tail stays 1.1 above the grass, and 1.7 or more from every tree's crown),
+  // and the ducks paddling round to you
+  const kiteDip = { t: -1, armed: true }, duck = { ang: 0, near: 0, k: 0 };
+  // (#457) when she says it will, her kite really does go higher: it swoops down behind her, where you can see it past
+  // her shoulder, then soars up high and stays up while you're talking, and drifts back down once you've said goodbye.
+  // (Down no lower than the swoop as you pass, so its tail stays 1.1 above the grass and clear of the crowns; up is open sky.)
+  const kiteClimb = { t: -1, back: -1 };
+  // (#464) at night she has gone home with her kite (the owner's pick A): like everyone else, she goes and comes back only
+  // while you can't see her or her kite, and never while you're talking to her
+  let kidOut = true;
+  const _kf = new THREE.Frustum(), _km = new THREE.Matrix4();
+  const kidSeen = () => { _km.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _kf.setFromProjectionMatrix(_km); return _kf.containsPoint(KID) || _kf.containsPoint(kite.position); };
+  function setKidOut(on) { kidOut = on; kid.visible = kite.visible = kiteString.visible = on; walk.rebuild(); }
   const kiteString = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0x6b5a4a, transparent: true, opacity: 0.75 }));
   kiteString.frustumCulled = false;
   // they belong to the walking-about world (the lesson's look stays as agreed), so they fade away with it as the lesson
@@ -374,7 +395,9 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
   const sp = surf.geometry.attributes.position, sBase = Float32Array.from(sp.array);
   const seaMat = new THREE.MeshLambertMaterial({ color: 0x5aa3a8, flatShading: true });
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(160, 60).rotateX(-Math.PI / 2), seaMat); sea.position.set(0, -0.06, -32.2); scene.add(sea);
-  const waveAt = (x, z, t) => Math.sin(t * 1.3 + x * 1.4 + z) * 0.04;
+  // (#455) the weather of the day, while walking about: a breezy day's waves are a little livelier, a still day's glassy
+  let waveK = 1, windK = 1, sunBase = 2.2;
+  const waveAt = (x, z, t) => Math.sin(t * 1.3 + x * 1.4 + z) * 0.04 * waveK;
 
   // ---------- boats, a big ship, mooring rope and anchor chain ----------
   const boats = [];
@@ -831,7 +854,7 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
     ship.position.x = 2 + Math.sin(t * 0.04) * 4; ship.position.y = Math.sin(t * 0.7) * 0.03; ship.updateMatrixWorld();
     const funnel = new THREE.Vector3(-1.85, 1.75, 0).applyMatrix4(ship.matrixWorld);
     const k = SHIP_S / 1.25;   // the haze keeps in proportion with the ship (#344)
-    smoke.forEach((s) => { s.t = (s.t + dt * 0.15) % 1; s.m.position.set(funnel.x + s.t * 0.9 * k, funnel.y + s.t * 2.2 * k, funnel.z + Math.sin(t + s.t * 4) * 0.12 * k); s.m.scale.setScalar((0.6 + s.t * 1.8) * k); s.m.material.opacity = 0.45 * (1 - s.t); });
+    smoke.forEach((s) => { s.t = (s.t + dt * 0.15) % 1; s.m.position.set(funnel.x + s.t * 0.9 * k * windK, funnel.y + s.t * 2.2 * k, funnel.z + Math.sin(t + s.t * 4) * 0.12 * k); s.m.scale.setScalar((0.6 + s.t * 1.8) * k); s.m.material.opacity = 0.45 * (1 - s.t); });
     // the shoal fills back slowly when fished gently, and thins faster when fished too hard
     shoalNow += (shoalTarget - shoalNow) * Math.min(1, dt * (shoalTarget > shoalNow ? 0.35 : 0.8));
     for (let i = 0; i < N; i++) {
@@ -854,12 +877,45 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
     // life on the quay
     // (#342) the ducks paddle round the pond; the kite dips and drifts on the breeze, its string from the child's hand
     { const slow = reduced ? 0.5 : 1;
-      ducks.forEach((d, i) => { const ang = t * 0.22 * slow - d.lag; d.g.position.set(POND.x + Math.cos(ang) * 0.5, TOP + 0.02 + Math.sin(t * 2 + i) * 0.006, POND.z + Math.sin(ang) * 0.5); d.g.rotation.y = -ang - Math.PI / 2; });
-      kite.position.set(KITE_AT.x + Math.sin(t * 0.5 * slow) * 0.6, KITE_AT.y + Math.sin(t * 0.8 * slow) * 0.3, KITE_AT.z + Math.cos(t * 0.4 * slow) * 0.3);
+      // (#454) stand by the pond a moment and they paddle round to your side, hoping for bread, and look up at you; they
+      // keep their line (so they never bump), and the mother's beak stays inside the stones (her middle at 0.5 + 0.08 at most)
+      const w = walk.on ? me() : null, wantA = w ? Math.atan2(w.z - POND.z, w.x - POND.x) : 0;
+      duck.near = w && Math.hypot(w.x - POND.x, w.z - POND.z) < POND_R + 1.7 ? duck.near + dt : 0;
+      const gap = ((wantA - duck.ang) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), come = duck.near > 1.0;
+      if (come && gap > 0.06 && gap < Math.PI * 1.9) duck.ang += Math.min(gap, 0.36 * slow * dt); else if (!come) duck.ang += 0.22 * slow * dt;
+      duck.k += ((come && (gap <= 0.06 || gap >= Math.PI * 1.9) ? 1 : 0) - duck.k) * Math.min(1, dt * 0.8);
+      ducks.forEach((d, i) => { const ang = duck.ang - d.lag, ox = Math.cos(wantA) * 0.08 * duck.k, oz = Math.sin(wantA) * 0.08 * duck.k;
+        d.g.position.set(POND.x + Math.cos(ang) * 0.5 + ox, TOP + 0.02 + Math.sin(t * 2 + i) * 0.006, POND.z + Math.sin(ang) * 0.5 + oz);
+        const tangent = -ang - Math.PI / 2, look = w ? Math.atan2(-(w.z - d.g.position.z), w.x - d.g.position.x) : tangent;
+        d.g.rotation.y = angTo(tangent, look, duck.k * 0.85); });
+      // (#454) as you come by, the kite swoops low and up again and she gives a happy little hop (once each time you come)
+      { const want = getKey() !== 'night'; if (want !== kidOut && attendId !== 'kite' && !kidSeen()) setKidOut(want); }
+      let dipY = 0, dipX = 0; kid.position.y = TOP;
+      if (w) { const dk = Math.hypot(w.x - KID.x, w.z - KID.z); if (kiteDip.t < 0 && kiteDip.armed && dk < 3.2 && attendId !== 'kite') { kiteDip.t = 0; kiteDip.armed = false; } if (dk > 5.5) kiteDip.armed = true; }
+      if (kiteDip.t >= 0) {
+        kiteDip.t += dt * slow; const k = Math.min(1, kiteDip.t / 3.4), s1 = Math.sin(k * Math.PI);
+        dipY = -1.5 * s1 * s1; dipX = -0.6 * Math.sin(k * Math.PI * 2);
+        if (!reduced && kiteDip.t > 1.0 && kiteDip.t < 2.2) kid.position.y = TOP + Math.abs(Math.sin((kiteDip.t - 1.0) / 1.2 * Math.PI * 2)) * 0.07;
+        if (k >= 1) kiteDip.t = -1;
+      }
+      if (kiteClimb.t >= 0) {
+        kiteClimb.t += dt * slow; const T = kiteClimb.t, sm = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+        let y = T < 1.3 ? -1.5 * sm(T / 1.3) : -1.5 + 3.9 * sm((T - 1.3) / 2.4);
+        if (T < 1.3) dipX = -0.6 * Math.sin(sm(T / 1.3) * Math.PI / 2);
+        else if (T < 3.7) dipX = -0.6 * (1 - sm((T - 1.3) / 2.4));
+        // a happy hop as it climbs
+        if (!reduced && T > 1.4 && T < 2.6) kid.position.y = TOP + Math.abs(Math.sin((T - 1.4) / 1.2 * Math.PI * 2)) * 0.07;
+        if (T >= 3.7) { if (attendId !== 'kite' && T > 6) { kiteClimb.t = -1; kiteClimb.back = 0; } }
+        dipY = T < 3.7 ? y : 2.4;
+      } else if (kiteClimb.back >= 0) {   // gently back down to where it flies
+        kiteClimb.back += dt * slow; const k = Math.min(1, kiteClimb.back / 3.5); dipY = 2.4 * (1 - k * k * (3 - 2 * k));
+        if (k >= 1) kiteClimb.back = -1;
+      }
+      kite.position.set(KITE_AT.x + Math.sin(t * 0.5 * slow) * 0.6 * (0.5 + 0.5 * windK) + dipX, KITE_AT.y + Math.sin(t * 0.8 * slow) * 0.3 + dipY, KITE_AT.z + Math.cos(t * 0.4 * slow) * 0.3);
       kite.lookAt(KID.x, kite.position.y - 1.5, KID.z); kite.rotateZ(Math.sin(t * 1.3 * slow) * 0.25);
       if (world.visible) { const op = worldMat.transparent ? worldMat.opacity : 1;
         kidMats.forEach((m) => { if (m.transparent !== worldMat.transparent) { m.transparent = worldMat.transparent; m.needsUpdate = true; } m.opacity = op; });
-        kiteString.material.opacity = 0.75 * op; }
+        kiteString.material.opacity = 0.75 * op; life.fade(worldMat.transparent, op); weather.fade(op); }
       // (#343) the pond's surface ripples softly, glints drift across it, rings spread behind the ducks, a dragonfly calls by
       const sp = reduced ? 0.45 : 1, pa = pondSurf.m.geometry.attributes.position, pb = pondSurf.base;
       for (let i = 0; i < pa.count; i++) { const x = pb[i * 3], z = pb[i * 3 + 2], edge = 1 - Math.min(1, Math.hypot(x, z) / POND_R) ** 4; pa.array[i * 3 + 1] = (Math.sin(x * 4.2 + t * 1.1 * sp) + Math.sin(z * 3.6 - t * 0.9 * sp) * 0.7) * 0.008 * edge; }
@@ -906,7 +962,7 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
       stroller.rotation.y = angTo(stroller.rotation.y, wu < 1 ? Math.PI / 2 : -Math.PI / 2, Math.min(1, dt * 5)); }   // turns smoothly
     perched.forEach((g, i) => { g.rotation.y += Math.sin(t * 0.6 + i * 1.7) > 0.97 ? 0.02 : 0; });
     sailShips.forEach((g) => { g.position.x = g.userData.x0 + Math.sin(t * 0.02 + g.userData.x0) * 6; g.position.y = Math.sin(t * 0.6 + g.userData.x0) * 0.05; g.rotation.z = Math.sin(t * 0.5 + g.userData.x0) * 0.02; });
-    chimneySmoke.forEach((sm) => { sm.t = (sm.t + dt * 0.18) % 1; sm.m.position.set(sm.base.x + sm.t * 0.6, sm.base.y + sm.t * 1.8, sm.base.z + Math.sin(t + sm.t * 4) * 0.1); sm.m.scale.setScalar(0.6 + sm.t * 1.6); sm.m.material.opacity = 0.5 * (1 - sm.t); });
+    chimneySmoke.forEach((sm) => { sm.t = (sm.t + dt * 0.18) % 1; sm.m.position.set(sm.base.x + sm.t * 0.6 * windK, sm.base.y + sm.t * 1.8, sm.base.z + Math.sin(t + sm.t * 4) * 0.1); sm.m.scale.setScalar(0.6 + sm.t * 1.6); sm.m.material.opacity = 0.5 * (1 - sm.t); });
     // the fish farm: the worker scatters feed now and then, and fish leap for it
     const ft = (t * (reduced ? 0.6 : 1)) % 6; feeder.rotation.x = ft < 0.6 ? Math.sin(ft / 0.6 * Math.PI) * 0.35 : 0;
     feed.p.visible = ft < 2.2;
@@ -928,7 +984,11 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
     for (let i = 0; i < 24; i++) { const [a, r, h2, s] = kSeed[i]; const aa = a + t * s * 0.5; keeperSparks.arr[i * 3] = Math.cos(aa) * r; keeperSparks.arr[i * 3 + 1] = (h2 + t * 0.25 * s) % 1.8; keeperSparks.arr[i * 3 + 2] = Math.sin(aa) * r; }
     keeperSparks.geo.attributes.position.needsUpdate = true;
     keeperSparks.p.material.opacity = 0.35 + night * 0.5;
-    if (walk.on) { attendUpdate(dt); updateCatch(dt); updateCat(dt); }
+    updateCurio(dt);
+    if (walk.on) { attendUpdate(dt); updateCatch(dt); updateCat(dt); helloUpdate(dt); life.update(t, dt);
+      // (#455) the weather of the day: the breeze, the waves, a shower's softer sun, a misty morning's nearer haze
+      weather.update(t, dt, getKey()); waveK = weather.now.waves; windK = weather.now.wind; sun.intensity = sunBase * (1 - weather.now.dim);
+      scene.fog.near = 10 - 4 * weather.now.fog; scene.fog.far = 70 - 26 * weather.now.fog; }
     if (world.visible) updateFloats(t, dt);
   }
 
@@ -940,6 +1000,7 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
   const world = new THREE.Group(); world.visible = false; scene.add(world);
   world.add(kid, kite, kiteString);   // (#342) the child with her kite, on the green behind the houses
   let hillAt = () => 0; const copse = [], GREEN_ROCKS = [];   // the hills' height and the trees on the land, for walking (#341)
+  let fishBoat = null;   // (#455) the fishing boat at anchor, which comes home to moor at golden hour
   let seaFront = null;   // the open sea in front of the quay while walking (#321: it steps aside at once when the lesson begins)
   const worldMat = vcMat.clone();
   { const E = 2.6, Wd = [];   // the quay carries on 2.6 past the cut, to its own edge, with open water beyond
@@ -1021,8 +1082,12 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
     // someone aboard, and tall ships passing further out. They ride the same little waves as the harbour's boats.
     // The moored boats lie clear of the quay wall and of each other; the ships keep far out.
     const moored = [boat(-14.6, FRONT + E + 0.5, 0.02, 0x9d8ab8), boat(-7.6, FRONT + E + 0.52, -0.03, 0xf5d36b)];
-    const anchored = boat(-11.5, FRONT + E + 6.5, 0.5, 0x7fb3ad);
-    const aboard = villager('boatman', PH * 0.75); aboard.position.set(0.2, 0.155, 0); aboard.rotation.y = -1.2; anchored.add(aboard);
+    // (#474, the owner: he looked out of proportion and "cut in half in between the sails") the fishing boat is 1.3
+    // times the size, so a grown-up fits in it, and he stands at the stern, clear of the mast and the sail
+    // (the sail runs from the mast towards the bow, x -0.03 to 0.47); he stays his own size (PH * 0.75)
+    const BS = 1.3, anchored = boat(-11.5, FRONT + E + 6.5, 0.5, 0x7fb3ad); anchored.scale.setScalar(BS);
+    const aboard = villager('boatman', PH * 0.75 / BS); aboard.position.set(-0.4, 0.155, 0); aboard.rotation.y = 1.25; anchored.add(aboard);
+    fishBoat = { boat: anchored, aboard, away: [-11.5, FRONT + E + 6.5, 0.5], homeAt: [-10.3, FRONT + E + 0.6, 0.0] };
     [...moored, anchored].forEach((b) => world.add(b));
     [[-30, FRONT + 18, 1.0, 0.16, 2], [2, FRONT + 24, 1.1, -0.1, 0], [22, FRONT + 15, 0.9, 0.12, 1]].forEach(([x, z, sc, sp, k]) => tallShip(x, z, sc, sp, k, world));
     // low green islands on the horizon, so the sea has a far shore
@@ -1054,7 +1119,7 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
   const personAt = (o, r = 0.27) => SHAPES.push({ kind: 'c', body: true, get x() { return o.position.x; }, get z() { return o.position.z; }, r, y0: -20, get y1() { return o.position.y + 1.1; } },
     { kind: 'c', get x() { return o.position.x; }, get z() { return o.position.z; }, r: r + 0.18, y0: -20, get y1() { return o.position.y + 1.3; }, cam: true, person: true });
   [keeper.g, stallholder, ...customers, rodFisher, porter, carter, officer].forEach((o) => personAt(o));
-  sc(POND.x, POND.z, POND_R + 0.17, 0.08); personAt(kid, 0.2);   // (#342) the duck pond is water, walked round; the child with the kite
+  sc(POND.x, POND.z, POND_R + 0.17, 0.08); personAt(kid, 0.2); SHAPES.slice(-2).forEach((sh) => Object.defineProperty(sh, 'off', { get: () => !kidOut }));   // (#342) the duck pond is water, walked round; the child with the kite
   // on the quay: the stall, crates, barrels, the lone crate, the bucket, posts, the nets' posts and stool, the rope, the cart
   sb(-6.6, -0.9, 1.17, 0.7, 1.7);
   sc(-9.6, 1.3, 0.22, 0.4); sb(-9.18, 0.8, 0.22, 0.2, 0.45, -0.3);
@@ -1080,6 +1145,30 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
     const w0 = gp(1.8, 0.6), w1 = gp(1.8, 2.6); sl(w0.x, w0.z, w1.x, w1.z, 0.12, 0.9); }
   sb(-29.5, 3.7, 0.9, 0.38, 0.3, 0.2); sc(-27.38, 3.72, 0.45, 0.5); sb(-20.4, 3.6, 0.46, 0.17, 0.6); sc(-21.2, 3.5, 0.07, 1.4);
   copse.forEach(([x, z, y0, hh]) => SHAPES.push({ kind: 'c', x, z, r: 0.62, y0: -20, y1: y0 + hh + 1.1 }));
+  // (#454) more life while walking about: gulls that lift off, shoals that scatter, petals that fall, and more company
+  // (shoppers who come and go, a sweeper, two neighbours chatting, an old couple on the bench, a fisher mending a net)
+  const life = createQuayLife({ world, TOP, PH, shapes: SHAPES, groundAt, camera, perched,
+    me: () => me(),
+    // who the walking people wait for: you, the stroller, and the cat when it's up and about
+    others: () => [{ x: walkerGroup.position.x, z: walkerGroup.position.z, r: 0.2 }, { x: stroller.position.x, z: stroller.position.z, r: 0.25 }, ...(catT >= 0 || hello.st !== 'home' ? [{ x: cat.position.x, z: cat.position.z, r: 0.14 }] : [])],
+    // a little shoal just off the quay's edge at four places, clear of the moored boats (x -14.6 and -7.6, 0.7 either way)
+    edgeSpots: [[-17.8, EDGE + 0.75, -0.035], [-12.0, EDGE + 0.8, -0.035], [-4.9, EDGE + 0.75, -0.035], [QX1 + 0.7, 3.3, -0.035]],
+    // the pink trees: two on the green, and the pink ones in the copse on the land
+    pinkTrees: [[-10.6, -7.5, TOP + 0.85, 0.5], [-7, -13, TOP + 1.09, 0.5], ...copse.filter((_, i) => (i + 1) % 4 === 2).map(([x, z, y0, hh]) => [x, z, y0 + hh + 0.35, 0.62])],
+    ring: (x, z, size) => { ring(x, z, size); rings[rings.length - 1].m.position.y = -0.04; },
+    // (#455) the day's rhythm, the visitors and neighbours of the day
+    getKey, isOpen, childLook, rebuild: () => walk.rebuild(), lamps, nightNow: () => night, fishingBoat: fishBoat });
+  window.__quayLife = life;
+  // (#455) the weather of the day: puddles on the quay's paving, a rainbow far out over the sea, mist lying low over the
+  // water and the far land (never on the paths)
+  const weather = createWeather({ scene, camera, groundAt, salt: 2,
+    puddles: [[-16.2, 3.75, 0.3, 0.3], [-11.6, 3.95, 0.24, -0.5], [-5.3, 3.6, 0.28, 0.9], [-13.3, -0.25, 0.2, 0.2], [-3.6, 1.95, 0.24, -0.2], [-17.6, 0.6, 0.22, 0.6]],
+    rainbow: { x: -8, y: -2, z: 42, r: 19 },
+    mistSpots: [[-30, 0.5, 9, 9], [-20, 0.45, 12, 10], [-9, 0.5, 10, 9], [1, 0.45, 13, 10], [12, 0.5, 9, 9], [-26, 0.6, 19, 12], [-6, 0.6, 21, 12], [14, 0.6, 18, 12],
+      [-42, 1.6, -6, 11], [-55, 2.2, -14, 12], [-40, 1.4, 2, 9], [2, 0.4, 0.4, 6], [-34, 0.5, 7, 8]],
+    waterRing: (x, z, size) => { ring(x, z, size); rings[rings.length - 1].m.position.y = -0.04; },
+    onWater: (x, z) => z > EDGE + 0.3 || (x > QX1 + 0.3 && x < BX0 - 0.3 && z > -1.8) });
+  window.__quayWeather = weather;   // for checking: life.check() measures every route; life.test reaches the walk and the cat
   // the visitor's own walker, as chosen on the intro card (#333)
   const walkerGroup = new THREE.Group(); walkerGroup.visible = false; scene.add(walkerGroup);
   let myLook = null, walkerBody = null;
@@ -1092,7 +1181,7 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
   // the villager strolling the stepping stones on the green, and the cat when it trots off, are kept clear of
   const walk = createOpenWalk({ camera, controls, shapes: SHAPES, bounds: { x0: -34.5, x1: QX1 + 0.3, z0: -16.4, z1: EDGE + 0.2 }, groundAt, walker: walkerGroup,
     eye: () => eyeOf(myLook), speed: 1.4, radius: 0.19, floor: onFloor,
-    movers: () => [{ x: stroller.position.x, z: stroller.position.z, r: 0.25 }, ...(catT >= 0 ? [{ x: cat.position.x, z: cat.position.z, r: 0.14 }] : [])] });
+    movers: () => [{ x: stroller.position.x, z: stroller.position.z, r: 0.25 }, ...(catT >= 0 || hello.st !== 'home' ? [{ x: cat.position.x, z: cat.position.z, r: 0.14 }] : []), ...life.movers()] });
   // the cat, sitting at home by the barrels, is gone round like anything else. Until it has had the fisher's first fish, its
   // whole route to the bucket (home, along z -1.12 in front of the lone crate, then down beside the bucket) is kept clear
   // too, so nobody is standing on it when it trots over (the fisher's chat spot was on it at first)
@@ -1115,6 +1204,15 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
   spot('keeper', keeper.g, 0.36, 0.7, 0.8);
   spot('stallholder', stallholder); spot('customer', customers[0]); spot('fisher', rodFisher); spot('officer', officer);
   spot('kite', kid);   // (#343) the girl with the kite can be talked to, like the children on the hill
+  roamSpots.kite.face = 0.62;   // a child's face is lower
+  // (#461) the quay's new people, one line each. Where a few belong together (the chatting pair, the old couple, the
+  // picnic) each of them can be tapped, all under one name. Someone not out now is hidden, and so is their tap area.
+  const moreHits = [];
+  life.talkers.forEach(({ id, gs, child }) => {
+    if (child) spot(id, gs[0], 0.22, 0.42, 0.4); else spot(id, gs[0]);
+    if (child) roamSpots[id].face = 0.62;
+    gs.slice(1).forEach((g) => { const h = roamSpots[id].hit.clone(); g.add(h); moreHits.push(h); });
+  });
   const ROAM_KEEPER = keeperAt(-13.6);
   // #268: when you talk to someone they turn to face you; as you walk past (within about 3), they turn your way a
   // little, and turn back once you've gone. The cat's head follows you. Only while walking.
@@ -1126,7 +1224,7 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
   function attendUpdate(dt) {
     const cp = me();
     for (const a of ATTEND) {
-      if (a.head && catT >= 0) { a.env = 0; continue; }   // busy with the fisher's first fish
+      if (a.head && (catT >= 0 || hello.st !== 'home')) { a.env = 0; continue; }   // busy with the fisher's first fish, or saying hello
       a.o.getWorldPosition(_wp);
       const d = Math.hypot(cp.x - _wp.x, cp.z - _wp.z);
       // the fisher keeps her eyes on her line while she reels a fish in, and turns back to it when a bite is due even if
@@ -1196,6 +1294,38 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
     // to just in front of the visitor, at hand height (your walker's hands, when you're seeing yourself)
     const at = walk.on && walk.mode === 'self' ? walkerGroup.position.clone().setY(walkerGroup.position.y + 0.92 - 0.35) : camera.position;
     f.to.copy(at).add(new THREE.Vector3(f.x - at.x, 0, f.z - at.z).setLength(0.4)); f.to.y = at.y - (at === camera.position ? 0.35 : 0);
+  }
+  // ---------- (#455) a curio, hidden somewhere different each visit ----------
+  // Its hiding spots (each on the ground, clear of anything solid, and somewhere you can walk up to): by the bench's
+  // leg at the quay's end, among the lobster pots by the upturned boat, at the foot of the pink tree on the green, by
+  // the duck pond's stones, behind the boathouse, by the net loft's gear, beside a bollard at the quay's edge, and at the
+  // land's shore past the rowing boat. Nothing marks it; it never sparkles.
+  const CURIO_SPOTS = [[-19.92, 3.28], [-26.88, 3.4], [-10.05, -7.05], [-14.7, -7.95], [-16.3, -5.72], [-9.98, -3.72], [-13.05, 4.32], [-31.3, 4.42]];
+  const curioG = new THREE.Group(); curioG.visible = false; world.add(curioG);
+  const curioHit = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), pickMat); curioHit.userData.roam = 'curio:0'; curioHit.position.y = 0.1; curioG.add(curioHit);
+  let curioNow = null, curioMesh = null, curioHop = -1; const curioFrom = new THREE.Vector3(), curioTo = new THREE.Vector3();
+  function setCurio(finds, found) {
+    if (curioMesh) { curioG.remove(curioMesh); curioMesh.geometry.dispose(); curioMesh = null; }
+    const pick = pickCurio(finds, found, CURIO_SPOTS); curioNow = pick && pick.curio; curioHop = -1;
+    curioG.visible = !!pick; curioG.scale.setScalar(1);
+    if (!pick) return;
+    const [x, z] = pick.spot; curioG.position.set(x, groundAt(x, z), z); curioG.rotation.y = Math.random() * Math.PI * 2;
+    curioMesh = bake(CURIO_PARTS[pick.curio.id](), curioG, { mat: worldMat, cast: false }); curioMesh.scale.setScalar(1.15);
+  }
+  // picked up: it hops into your hands (your walker's, when you see yourself) and is gone into the notebook
+  function takeCurio() {
+    if (!curioNow || curioHop >= 0) return null;
+    const c = curioNow; curioNow = null; curioHop = 0; curioFrom.copy(curioG.position);
+    const at = walk.on && walk.mode === 'self' ? walkerGroup.position.clone().setY(walkerGroup.position.y + 0.92 - 0.35) : camera.position.clone().setY(camera.position.y - 0.35);
+    curioTo.copy(at).add(new THREE.Vector3(curioFrom.x - at.x, 0, curioFrom.z - at.z).setLength(0.35));
+    return c;
+  }
+  function updateCurio(dt) {
+    if (curioHop < 0) return;
+    curioHop = Math.min(1, curioHop + dt / (reduced ? 2 : 1.1)); const k = smooth(curioHop);
+    curioG.position.lerpVectors(curioFrom, curioTo, k); curioG.position.y += Math.sin(k * Math.PI) * 0.6;
+    curioG.scale.setScalar(Math.max(0.001, 1 - smooth(clamp((curioHop - 0.6) / 0.4, 0, 1))));
+    if (curioHop >= 1) { curioHop = -1; curioG.visible = false; }
   }
   // floats found on an earlier visit stay found
   function setFound(thing, list) {
@@ -1317,10 +1447,63 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
     } else { resetCat(); catDone = true; walk.rebuild(); }
   }
 
+  // ---------- the cat says hello (#454, the owner's pick 1.15) ----------
+  // Once it has had the fisher's first fish, the harbour cat sometimes trots over when you stand near it a moment, winds
+  // once round your walker's legs, and trots home again. Only at the quay's east end (x -6.4 and up, z 1.3 and down),
+  // where the shoppers never walk; its way there and back is found round everything solid (as your walker's is, and the
+  // cat is narrower), it never steps where your walker couldn't stand, and if you walk off it simply goes home.
+  const hello = { st: 'home', path: null, i: 0, a: 0, dir: 1, turned: 0, next: 6, armed: true, still: 0, last: new THREE.Vector3(), wc: new THREE.Vector3() };
+  const CAT_V = 0.6, CAT_R = 0.36;
+  life.test = { get walk() { return walk; }, scene, camera, hello, duck, kiteDip, setCatDone: (v) => { catDone = v; walk.rebuild(); }, cat };
+  function helloHome() { hello.st = 'home'; hello.path = null; resetCat(); }
+  function helloGo(x, z, st) {
+    const p = walk.findPath(cat.position.x, cat.position.z, x, z);
+    if (!p || p.length < 2) return false;
+    if (st === 'back') p.push([CAT_HOME.x, CAT_HOME.z]);
+    hello.path = p; hello.i = 1; hello.st = st; return true;
+  }
+  function helloUpdate(dt) {
+    const w = walkerGroup.position;
+    hello.still = w.distanceTo(hello.last) < 0.01 ? hello.still + dt : 0; hello.last.copy(w);
+    if (catT >= 0) return;
+    const T = (hello.t = (hello.t || 0) + dt);
+    if (hello.st === 'home') {
+      hello.next -= dt; const d = Math.hypot(w.x - CAT_HOME.x, w.z - CAT_HOME.z);
+      if (d > 4) hello.armed = true;
+      if (!catDone || !hello.armed || hello.next > 0 || d > 2.6 || d < 0.7 || w.x < -6.4 || w.z > 1.3 || hello.still < 1.2 || attendId) return;
+      hello.armed = false; hello.next = 40;
+      if (Math.random() > 0.65) return;   // sometimes, not every time
+      // the spot beside your walker nearest the cat, or a little round from it if that's taken
+      const a0 = Math.atan2(CAT_HOME.z - w.z, CAT_HOME.x - w.x);
+      for (const da of [0, 0.6, -0.6, 1.2, -1.2]) { const x = w.x + Math.cos(a0 + da) * CAT_R, z = w.z + Math.sin(a0 + da) * CAT_R;
+        if (walk.free(x, z) && helloGo(x, z, 'go')) { hello.a = a0 + da; hello.wc.copy(w); catSit.visible = false; catWalk.visible = true; catHead.position.set(0.17, 0.21, 0); break; } }
+      return;
+    }
+    const sp = CAT_V * (reduced ? 0.6 : 1);
+    const faceTo = (dx, dz) => { cat.rotation.y = angTo(cat.rotation.y, Math.atan2(-dz, dx), Math.min(1, dt * 8)); };
+    cat.position.y = TOP + (reduced ? 0 : Math.abs(Math.sin(T * 14)) * 0.012);
+    if (hello.st === 'go' || hello.st === 'back') {
+      if (hello.st === 'go' && w.distanceTo(hello.wc) > 0.3) { if (!helloGo(CAT_HOME.x, CAT_HOME.z, 'back')) helloHome(); return; }   // you've walked off
+      const [tx, tz] = hello.path[hello.i], dx = tx - cat.position.x, dz = tz - cat.position.z, L = Math.hypot(dx, dz), step = sp * dt;
+      if (L <= step) { cat.position.x = tx; cat.position.z = tz; if (++hello.i >= hello.path.length) { if (hello.st === 'back') { helloHome(); cat.rotation.y = CAT_RY; } else { hello.st = 'wind'; hello.turned = 0; hello.dir = 1; } } return; }
+      cat.position.x += dx / L * step; cat.position.z += dz / L * step; faceTo(dx, dz); return;
+    }
+    // winding once round your walker's legs, rubbing along them (its side to you), never through anything
+    if (w.distanceTo(hello.wc) > 0.3 || hello.turned > Math.PI * 1.8) { if (!helloGo(CAT_HOME.x, CAT_HOME.z, 'back')) helloHome(); return; }
+    const da = hello.dir * sp / CAT_R * dt, na = hello.a + da, nx = hello.wc.x + Math.cos(na) * CAT_R, nz = hello.wc.z + Math.sin(na) * CAT_R;
+    if (!walk.free(nx, nz)) { if (hello.dir === 1) hello.dir = -1; else hello.turned = 9; return; }
+    hello.a = na; hello.turned += Math.abs(da);
+    faceTo(nx - cat.position.x, nz - cat.position.z); cat.position.x = nx; cat.position.z = nz;
+    catHead.rotation.z = Math.sin(T * 3) * 0.15;
+  }
+
   function walkStart() {
     keeper.g.position.copy(ROAM_KEEPER);   // first, so the walker's map of where it can go has him where he stands
     walk.start(-15.6, 2.75, new THREE.Vector3(1, 0, 0.12));
     world.visible = true; worldMat.transparent = false; worldMat.opacity = 1; if (seaFront) seaFront.visible = true;
+    if ((getKey() !== 'night') !== kidOut) setKidOut(getKey() !== 'night');
+    life.start(); duck.near = 0; kiteDip.t = -1; kiteDip.armed = true; kiteClimb.t = kiteClimb.back = -1;
+    weather.start(weatherOfDay(), getKey());
     block.visible = false; tagList.forEach((tg) => { tg.on = false; });
     scene.fog.near = 10; scene.fog.far = 70;
     shade(true);
@@ -1329,7 +1512,7 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
   function walkStop(fade) {
     if (!walk.on) return;
     shade(false);
-    walk.stop(); endCatch(); fishing.landed = false; resetCat(); block.visible = true; scene.fog.near = 40; scene.fog.far = 110;
+    walk.stop(); endCatch(); fishing.landed = false; resetCat(); hello.st = 'home'; hello.path = null; life.stop(); weather.stop(); waveK = 1; windK = 1; sun.intensity = sunBase; kid.position.y = TOP; block.visible = true; scene.fog.near = 40; scene.fog.far = 110;
     // (#321) the sea in front is solid and doesn't fade: left in place it hid the quay's cut-away stone wall in dark blue
     // until the fade ended, so it steps aside straight away and the wall shows as the view rises
     if (seaFront) seaFront.visible = false;
@@ -1352,7 +1535,7 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
   }
   function applyLook(Lk) {
     scene.background = new THREE.Color(Lk.bg); scene.fog.color.set(Lk.bg);
-    sun.color.set(Lk.sun[0]); sun.intensity = Lk.sun[1]; sun.position.set(4 - Lk.sunPos[0] * 0.4, Lk.sunPos[1] * 0.9, Math.abs(Lk.sunPos[2]) + 12); shade();
+    sun.color.set(Lk.sun[0]); sun.intensity = Lk.sun[1]; sunBase = Lk.sun[1]; sun.position.set(4 - Lk.sunPos[0] * 0.4, Lk.sunPos[1] * 0.9, Math.abs(Lk.sunPos[2]) + 12); shade();
     const n = Lk.night; night = n;
     hemi.color.set(mixHex(Lk.hemi[0], 0x8a9cc4, n)); hemi.groundColor.set(mixHex(Lk.hemi[1], 0x46506a, n)); hemi.intensity = Lk.hemi[2] * (1 + n * 0.6);
     fill.intensity = n * 1.5;
@@ -1389,25 +1572,35 @@ export function createQuay({ renderer, host, getLook, getMode, mkTag, lesson, ic
 
   return { scene, camera, controls, update, frameView, applyLook, flyTo, arrive, setShow, setControls, setCleared() {}, tags: tagList, isTagOn: (t) => t.on,
     // free roam (stage 7)
-    roamSpots, pickables: () => [...Object.values(roamSpots).map((r) => r.hit), ...floats.filter((f) => !f.gone).map((f) => f.hit)], setRoam() {},
-    surprise: floatSurprise, collect: collectFloat, setFound, setReward, hasSpot: (id) => !!floatOf(id),
+    roamSpots, here: (id) => (id === 'kite' ? kidOut : !life.talkers.some((x) => x.id === id) || life.present(id)),
+    pickables: () => [...Object.values(roamSpots).map((r) => r.hit), ...moreHits, ...floats.filter((f) => !f.gone).map((f) => f.hit), ...(curioNow ? [curioHit] : [])], setRoam() {},
+    surprise: floatSurprise, collect: collectFloat, setFound, setReward, hasSpot: (id) => !!floatOf(id) || (id === 'curio:0' && !!curioNow),
+    setCurio, takeCurio,
     // taps on the scene during the lesson: stop 4's people take the crate when it's their turn (#278)
     lessonPickables: () => (box.hidden || mine.querySelector('[data-control="crate"]').hidden ? [] : lessonHits),
     lessonTap: (id) => handTo(id),
     // dragging the crate (#284): main.js passes a raycaster set from the pointer
     lessonDragStart: dragStart, lessonDragMove: dragMove, lessonDragEnd: dragEnd, get lessonDragging() { return dragging; },
     lessonGrabbable: (ray) => canDrag() && ray.intersectObject(crateHit, false).length > 0,
+    // (#457) a line that sets something moving: the kite climbs, or swoops
+    lineMove(id, what) {
+      if (id !== 'kite') return;
+      if (what === 'climb') { kiteDip.t = -1; kiteClimb.t = 0; kiteClimb.back = -1; }
+      else if (what === 'swoop' && kiteClimb.t < 0) { kiteDip.t = 0; }
+    },
     attend(id) {
-      attendId = id;
+      attendId = id; life.talk(id);
       // seeing yourself, the view turns to the person you're talking to (their face, past your shoulder)
       const sp = id && roamSpots[id];
-      walk.talkTo(sp ? () => { sp.follow.getWorldPosition(_head); _head.y += (id === 'kite' ? 0.62 : 0.95); return _head; } : null);   // a child's face is lower
+      walk.talkTo(sp ? () => { sp.follow.getWorldPosition(_head); _head.y += sp.face || 0.95; return _head; } : null);
     },
     // open walking (#341): walk up to someone (or to a float) before talking or picking it up
     approach(id, done) {
+      if (id === 'curio:0') { if (!curioNow || !walk.on) { done(); return; } curioG.getWorldPosition(_head); walk.approach(_head, done, 0.6); return; }
       const f = floatOf(id), sp = roamSpots[id];
       if (!walk.on || (!f && !sp)) { done(); return; }
       if (f) { f.m.getWorldPosition(_head); walk.approach(_head, done, 0.7); return; }
+      if (life.talkers.some((x) => x.id === id)) life.hold(id);   // (#461) they wait for you to come up
       sp.follow.getWorldPosition(_head);
       // the stallholder is talked to across her counter, never from behind it
       if (id === 'stallholder') { _head.z = -0.15; walk.approach(_head, done, 0.6); return; }

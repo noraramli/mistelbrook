@@ -345,6 +345,18 @@ input[type=range] { width: 100%; accent-color: var(--tide); }
 .ks-pt::after { content: ""; position: absolute; right: -9px; top: 50%; transform: translateY(-50%); border: 7px solid transparent; border-left-color: #b9a77d; }
 .ks-sign.mist .ks-pt { background: radial-gradient(#ffffff, #e6ebe6); }
 .ks-done { justify-self: end; margin-top: 4px; }
+/* (#455) the Curios page and its button in the notebook menu */
+.book-curios { display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; border: 1px solid #ddd2b2; border-radius: 4px 14px 4px 14px; background: #f1ead2; cursor: pointer; color: var(--ink); font: 700 13px/1 var(--font-label); letter-spacing: .06em; touch-action: manipulation; }
+.book-curios .med { width: 40px; height: 40px; }
+.book-curios.new .med { box-shadow: 0 0 0 2px #fbf6e3, 0 0 14px 3px rgba(255, 210, 122, .8); }
+.ks-cur-intro { margin: 0; font-style: italic; color: var(--ink-soft); font-size: 15.5px; line-height: 1.35; }
+.ks-curios { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 8px; }
+.ks-curios li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+.ks-curios .med { width: 54px; height: 54px; }
+.ks-curios b { display: block; font: 400 17px/1.15 var(--font-display); }
+.ks-curios span { font-size: 14px; line-height: 1.35; color: var(--ink-soft); }
+.ks-curios .faint .med { opacity: .45; }
+.ks-curios .faint img { display: none; }
 @media (prefers-reduced-motion: reduce) { #keepsake, .ks-page { transition: none; } }
 #allSources { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(36, 55, 47, .35); padding: 16px; }
 #allSources[hidden] { display: none; }
@@ -565,6 +577,20 @@ input[type=range] { width: 100%; accent-color: var(--tide); }
 #hillControls .says { display: flex; align-items: center; gap: 8px; }
 #hillControls .says img.who { width: 34px; height: 34px; border-radius: 50%; border: 1.2px solid var(--rule); flex: none; }
 @media (prefers-reduced-motion: reduce) { #hillControls .record .disc img, #hillControls .pips i { transition: none; } #hillControls .btn.invite { animation: none; } }
+/* the Commons' jobs (#444): the same look as the Mill's */
+#commonsControls [hidden] { display: none !important; }
+#commonsControls .job { display: grid; gap: 6px; }
+#commonsControls .pair { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#commonsControls p.ctl-status { margin: 0; min-height: 1.4em; font-size: 15px; color: var(--ink-soft); font-style: italic; }
+#commonsControls .count { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; }
+#commonsControls .count .ctl-label { font-size: 14px; color: var(--ink-soft); margin: 0; }
+#commonsControls .pips { display: inline-flex; gap: 5px; flex-wrap: wrap; }
+#commonsControls .pips i { width: 12px; height: 12px; border-radius: 50%; border: 1px dashed #b9bea8; transition: background .4s, box-shadow .4s, border-color .4s; }
+#commonsControls .pips i.lit { background: #ffd27a; border: 1px solid #e0b04f; box-shadow: 0 0 8px 2px rgba(255, 210, 122, .8); }
+#commonsControls .btn.invite:not(:disabled) { box-shadow: 0 0 0 2px #fbf6e3, 0 0 14px 4px rgba(255, 210, 122, .85); animation: invite 1.8s ease-in-out infinite; }
+#commonsControls .says { display: flex; align-items: center; gap: 8px; }
+#commonsControls .says img.who { width: 34px; height: 34px; border-radius: 50%; border: 1.2px solid var(--rule); flex: none; }
+@media (prefers-reduced-motion: reduce) { #commonsControls .pips i { transition: none; } #commonsControls .btn.invite { animation: none; } }
 /* stop 5's gauge (#301): a little glass tube with marks, the water rising and falling in it, "Full" at the top and
    "Empty" at the bottom */
 #hillControls .gauge { display: inline-flex; align-items: stretch; gap: 5px; height: 50px; }
@@ -667,3 +693,35 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   #introEnter:hover { transform: none; }
   .intro-card div:has(> #introEnter) { position: sticky; bottom: 0; z-index: 2; margin: 0 -30px; padding: 22px 30px 18px; background: linear-gradient(to bottom, rgba(241, 240, 228, 0), var(--page) 22px); }
 }
+/* the Commons' new jobs (#446): the Hayward's plan, with the lines your cards show are wrong crossed out; the ways
+   you've tried, softly faded; the help menu with its costs */
+#commonsControls ol.plan { margin: 0; padding-left: 20px; font-size: 14.5px; color: var(--ink); display: grid; gap: 2px; }
+#commonsControls ol.plan li.struck { text-decoration: line-through; text-decoration-color: var(--blush); color: var(--ink-soft); }
+#commonsControls ol.plan.rewritten { list-style: none; padding-left: 0; font-family: var(--font-display, serif); font-size: 16px; }
+#commonsControls .plan-title { margin: 0; font: 700 12px/1.2 var(--font-label); letter-spacing: .06em; color: var(--ink-soft); }
+#commonsControls .btn.tried { opacity: .6; }
+#commonsControls .btn .cost { font-weight: 400; opacity: .8; margin-left: 4px; }
+/* the Commons' jobs (#449): purses to take coins from (stop 4) and picture cards of help to drag onto people (stop 5),
+   in compass-style discs and small parchment cards, never long buttons */
+#commonsControls .purse { position: relative; width: 50px; height: 50px; padding: 0; border-radius: 50%; border: 1.2px solid var(--rule); background: #f7f6ec; cursor: pointer; touch-action: manipulation; }
+#commonsControls .purse img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+#commonsControls .purse .n { position: absolute; right: -4px; bottom: -4px; min-width: 20px; height: 20px; border-radius: 10px; background: #ffd27a; border: 1px solid #c99a3c; font: 700 12px/18px var(--font-label); color: var(--ink); text-align: center; }
+#commonsControls .purse:disabled { opacity: .5; cursor: default; }
+#commonsControls .purse.want:not(:disabled) { box-shadow: 0 0 0 2px #fbf6e3, 0 0 14px 4px rgba(255, 210, 122, .85); }
+#commonsControls .to { display: inline-flex; gap: 8px; margin-left: 6px; }
+#commonsControls .to[hidden] { display: none; }
+.help-card { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; width: 96px; padding: 5px 4px 4px; border: 1.2px solid var(--rule); border-radius: 4px 14px; background: #f7f6ec; font: 700 12px/1.1 var(--font-label); color: var(--ink); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.help-card img { width: 58px; height: 58px; margin: -4px 0 -2px; pointer-events: none; -webkit-user-drag: none; }
+.help-card b { font-weight: 700; text-align: center; }
+.help-card .cost { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--ink-soft); }
+.help-card .cost i { width: 10px; height: 10px; border-radius: 50%; background: #ffd27a; border: 1px solid #c99a3c; }
+.help-card:disabled { opacity: .45; cursor: default; }
+.help-card.held { box-shadow: 0 0 0 2px #fbf6e3, 0 0 14px 4px rgba(255, 210, 122, .85); }
+.help-card[hidden] { display: none; }
+.help-card.ghost { position: fixed; z-index: 60; pointer-events: none; transform: translate(14px, 14px) rotate(-4deg) scale(.7); transform-origin: 0 0; box-shadow: 0 8px 18px rgba(36, 55, 47, .25); }   /* (#450) beside the finger, never over the faces */
+/* (#452) the town chest's gauge: a little glass bar filling with gold, "Empty" to "Full" */
+#commonsControls .meter { display: inline-flex; align-items: center; gap: 7px; font: 700 10.5px/1 var(--font-label); letter-spacing: .06em; color: var(--ink-soft); }
+#commonsControls .meter .tube { position: relative; width: 150px; height: 14px; border: 1.5px solid #c9b07a; border-radius: 9px; background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(240,234,214,.6)); overflow: hidden; }
+#commonsControls .meter .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(180deg, #ffe08a, #e8b84a 60%, #d6a23a); box-shadow: inset 0 2px 0 rgba(255,255,255,.55); transition: width .5s ease; }
+#commonsControls .meter.full .tube { box-shadow: 0 0 9px 2px rgba(255, 210, 122, .75); }
+@media (prefers-reduced-motion: reduce) { #commonsControls .meter .fill { transition: none; } }

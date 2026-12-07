@@ -8,8 +8,11 @@ import { makeKeeper, makeChild, makeCrab } from '../../core/characters.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createOpenWalk } from '../../core/openwalk.js';
 import { READY, personOf, eyeOf, SCALE, makeWalker } from '../../core/walker.js';
+import { createGroveLife } from './grove-life.js';
+import { createWeather, weatherOfDay } from '../../core/weather.js';
+import { createCurioSpot } from '../../core/curios.js';
 
-export function createGrove({ renderer, host, getLook, getMode, mkTag, lesson, childLook = null }) {
+export function createGrove({ renderer, host, getLook, getMode, mkTag, lesson, childLook = null, getKey = () => 'morning' }) {
   const C = lesson.controls;
   // the root slider spans the measured range: from the smallest to the largest drop in wave height
   const RATIO_SPARSE = 1 - C.tangle.measuredDrop.least / 100, RATIO_DENSE = 1 - C.tangle.measuredDrop.most / 100;
@@ -231,7 +234,7 @@ export function createGrove({ renderer, host, getLook, getMode, mkTag, lesson, c
       if (placed.some((p) => Math.hypot(p[0] - x, p[1] - z) < 2.5)) continue;
       placed.push([x, z]); tree(x, z, R(0.85, 1.15));
     } }
-  bake(P, scene);
+  const sliceMesh = bake(P, scene, { mat: vcMat.clone() });   // (#465) its own copy, so the planks can dip under your steps
   const railsMesh = bake(RAIL_P, scene);
   bake(glows, scene, { mat: glow(0xffd890, 2.2), cast: false, receive: false });
 
@@ -267,6 +270,7 @@ export function createGrove({ renderer, host, getLook, getMode, mkTag, lesson, c
 
   // waves are drawn larger than in the prototype so the difference the roots make is easy to see
   const A0 = 0.8;
+  let sunBase = 2.2;   // the sun's strength in the chosen light, before a shower softens it (#471)
   const ampAt = (x, ratio = ratioNow) => { if (x < F0) return A0; const d = -Math.log(ratio); return A0 * Math.exp(-d * Math.min(x - F0, F1 - F0) / (F1 - F0)); };
   const phase = (x, t) => 0.62 * x - 1.7 * t;
   // while walking, the sea is calmer (the lesson's waves are drawn large on purpose); it swells back as the lesson begins
@@ -479,8 +483,15 @@ export function createGrove({ renderer, host, getLook, getMode, mkTag, lesson, c
       tr.pivots.forEach((pv, j) => { const s = smooth((tangle - ROOT_STEPS[j + 1]) / 0.26); pv.visible = s > 0.01; pv.scale.setScalar(Math.max(0.001, s)); });
     });
 
+    const wf = walk.on ? walkerGroup.position : null;
     fishes.forEach((f) => {
-      f.x += f.v * dt * (cleared ? 3 : 1); f.z += f.zv * dt;
+      // (#465) a fish darts away from you as you pass over it, quick for a moment, then swims on calmly
+      if (wf && f.g.visible && !cleared && Math.hypot(f.x - wf.x, f.z - wf.z) < 2.4 && !(f.scare > 0.6)) {
+        f.scare = 1; f.v = Math.abs(f.v) * Math.sign(f.x - wf.x || 1); f.zv = 0.35 * Math.sign(f.z - wf.z || 1);
+      }
+      if (f.scare > 0) { f.scare = Math.max(0, f.scare - dt * (reduced ? 0.4 : 0.8)); if (f.scare === 0) f.zv = Math.sign(f.zv) * Math.min(Math.abs(f.zv), 0.15); }
+      const dart = 1 + 3.2 * (f.scare || 0) * (reduced ? 0.5 : 1);
+      f.x += f.v * dt * (cleared ? 3 : 1) * dart; f.z += f.zv * dt * dart;
       if (!cleared && (f.x < -16 || f.x > -1.5)) f.v = -f.v;
       if (cleared && f.v > 0) f.v = -f.v;
       if (cleared && f.x < -22) f.x = -22;
@@ -494,12 +505,13 @@ export function createGrove({ renderer, host, getLook, getMode, mkTag, lesson, c
       f.g.visible = g < -0.35 && f.x > -17.8 && f.g.position.y > g + 0.08;
     });
     crabs.forEach((c, i) => { if (playing['crab:' + i]) return; if (c.quiet) { c.g.rotation.y = angTo(c.g.rotation.y, c.ry + Math.sin(t * 0.5 + c.p) * 0.15, Math.min(1, dt * 3)); return; } if (c.still) { c.g.rotation.y = angTo(c.g.rotation.y, c.ry + Math.sin(t * 0.6) * 0.12, Math.min(1, dt * 3)); return; } c.wt += dt; const nx = c.x + Math.sin(c.wt * 0.8 + c.p) * 0.35; c.g.position.set(nx, gY(nx) + 0.02, c.z); });
-    skippers.forEach((s) => { const hop = Math.max(0, Math.sin(t * 2.2 + s.p)); s.g.position.y = s.base.y + hop * hop * 0.25; });
+    life.stepSkippers(t, dt);   // (#465) they hop where they are, and skip away from you while you walk about
+    life.update(t, dt, () => walk.rebuild());
     // idle poses are eased towards, so nothing snaps when a surprise or a look at the visitor ends
     if (!playing.heron) hNeck.rotation.z += ((Math.sin(t * 0.45) > 0.8 ? -1.0 : 0) - hNeck.rotation.z) * Math.min(1, dt * 5);
     if (!playing.kingfisher) kingfisher.rotation.y = angTo(kingfisher.rotation.y, KF.yaw + Math.sin(t * 0.3) * 0.6, Math.min(1, dt * 2));
     surprisesUpdate(t, dt);
-    fliesUpdate(t, cleared ? 0 : look.night);
+    fliesUpdate(t, cleared ? 0 : look.night, dt);
     if (signGrow < 1) { signGrow = Math.min(1, signGrow + dt / (reduced ? 0.6 : 1.4)); sign.scale.setScalar(Math.max(0.001, ease(signGrow))); }
     dragonflies.forEach((d) => { d.a += dt * d.s; d.g.position.set(d.c.x + Math.cos(d.a) * 1.5, d.c.y + Math.sin(d.a * 3) * 0.2, d.c.z + Math.sin(d.a * 1.3) * 1.2); d.g.rotation.y = -d.a; const w = Math.sin(t * 40) * 0.4; d.w1.rotation.z = w; d.w2.rotation.z = -w; });
     for (let i = 0; i < 70; i++) { const [x, y, z, p] = fireSeed[i]; fire.arr[i * 3] = x + Math.sin(t * 0.5 + p) * 0.4; fire.arr[i * 3 + 1] = y + Math.sin(t * 0.8 + p * 2) * 0.3; fire.arr[i * 3 + 2] = z + Math.cos(t * 0.4 + p) * 0.4; }
@@ -558,7 +570,11 @@ export function createGrove({ renderer, host, getLook, getMode, mkTag, lesson, c
     keeperSparks.geo.attributes.position.needsUpdate = true;
     if (tags.roots.on) { let best = trees[0], bd = 1e9; trees.forEach((tr) => { const d = Math.hypot(tr.x - keeper.g.position.x, tr.z - keeper.g.position.z) + Math.max(0, 2 - tr.z) * 0.6; if (d < bd) { bd = d; best = tr; } }); tags.roots.pos.set(best.x + 1.0, gY(best.x) + 0.8, best.z + 0.6); }
     if (walk.on) stirUpdate(dt);
-    calm += ((walk.on ? 0.35 : 1) - calm) * Math.min(1, dt * 1.2);
+    // (#471) while walking about, the day's weather: a breezy day's bigger waves, a still day's glassy water, a shower's
+    // softer sun, a misty morning's nearer haze
+    tNow = t; curio.update(dt);
+    if (walk.on) { weather.update(t, dt, getKey()); sun.intensity = sunBase * (1 - weather.now.dim); scene.fog.near = 14 - 5 * weather.now.fog; scene.fog.far = 62 - 22 * weather.now.fog; }
+    calm += ((walk.on ? 0.35 * weather.now.waves : 1) - calm) * Math.min(1, dt * 1.2);
     if (lens) { lens.t = Math.min(1, lens.t + dt / 1.6); camera.fov = lerp(lens.from, lens.to, ease(lens.t)); camera.updateProjectionMatrix(); if (lens.t >= 1) lens = null; }
   }
 
@@ -705,7 +721,7 @@ export function createGrove({ renderer, host, getLook, getMode, mkTag, lesson, c
   }
   function applyLook(Lk) {
     scene.background = new THREE.Color(Lk.bg); scene.fog.color.set(Lk.bg);
-    sun.color.set(Lk.sun[0]); sun.intensity = Lk.sun[1]; sun.position.set(6 - Lk.sunPos[0] * 0.5, Lk.sunPos[1] * 0.9, Math.abs(Lk.sunPos[2]) + 10); shade();
+    sun.color.set(Lk.sun[0]); sun.intensity = Lk.sun[1]; sunBase = Lk.sun[1]; sun.position.set(6 - Lk.sunPos[0] * 0.5, Lk.sunPos[1] * 0.9, Math.abs(Lk.sunPos[2]) + 10); shade();
     // at night the grove's sky light is lifted and a moonlight fill lights the cut-away from the front
     const n = Lk.night, tint = mixHex(0xffffff, 0x60708e, n);
     hemi.color.set(mixHex(Lk.hemi[0], 0x8a9cc4, n)); hemi.groundColor.set(mixHex(Lk.hemi[1], 0x46506a, n)); hemi.intensity = Lk.hemi[2] * (1 + n * 0.6);
@@ -858,16 +874,35 @@ export function createGrove({ renderer, host, getLook, getMode, mkTag, lesson, c
     for (let i = flySeed.length; i < FLY_N; i++) flySeed.push([0, -50, 0, 0, 1]);   // any left over stay out of sight
   }
   const flyC = new THREE.Color(0xffe39a);
-  function fliesUpdate(t, night) {
+  // (#465) at night, as you walk about, a few of the nearest fireflies drift over and circle slowly round your head, then
+  // drift back to their own spots once you move on. Only ones whose way to you is clear of trunks, roots and leaves come.
+  const flyK = new Float32Array(FLY_N), flyNear = new Set();
+  let flyPick = 0;
+  const flyWayClear = (x0, y0, z0, x1, y1, z1) => {
+    for (let f = 0.1; f < 1; f += 0.1) { const x = lerp(x0, x1, f), y = lerp(y0, y1, f), z = lerp(z0, z1, f);
+      for (const tr of trees) { if (Math.hypot(tr.x - x, tr.z - z) < 0.3 * tr.s + 0.2 && y < tr.jb + tr.H) return false;
+        if (tr.leaves.some(([lx, ly, lz, r]) => Math.hypot(lx - x, ly - y, lz - z) < r + 0.1)) return false; } }
+    return true; };
+  function fliesUpdate(t, night, dt = 0.016) {
     flies.p.material.opacity = night;
     flies.p.visible = night > 0.01;
     if (!flies.p.visible) return;
     const sp = reduced ? 0.5 : 1;
+    const wk = walk && walk.on ? walkerGroup.position : null, headY = wk ? wk.y + eyeOf(myLook) * K - 0.25 : 0;
+    if ((flyPick -= dt) <= 0) {   // which ones come to you: up to five of the nearest, within 4.5 m
+      flyPick = 0.6; flyNear.clear();
+      if (wk) flySeed.map((q, i) => [Math.hypot(q[0] - wk.x, q[2] - wk.z), i]).filter(([d, i]) => d < 4.5 && i < flies.placed).sort((a, b) => a[0] - b[0]).slice(0, 8)
+        .forEach(([, i]) => { const [x, y, z] = flySeed[i]; if (flyNear.size < 5 && flyWayClear(x, y, z, wk.x, headY, wk.z)) flyNear.add(i); });
+    }
     for (let i = 0; i < FLY_N; i++) {
       const [x, y, z, p, k] = flySeed[i], tt = t * sp * k;
-      flies.arr[i * 3] = x + Math.sin(tt * 0.5 + p) * FLY_R * 0.9;
-      flies.arr[i * 3 + 1] = y + Math.sin(tt * 0.7 + p * 2) * FLY_R * 0.6;
-      flies.arr[i * 3 + 2] = z + Math.cos(tt * 0.4 + p) * FLY_R * 0.9;
+      let fx = x + Math.sin(tt * 0.5 + p) * FLY_R * 0.9, fy = y + Math.sin(tt * 0.7 + p * 2) * FLY_R * 0.6, fz = z + Math.cos(tt * 0.4 + p) * FLY_R * 0.9;
+      flyK[i] += ((flyNear.has(i) ? 1 : 0) - flyK[i]) * Math.min(1, dt * 0.45 * sp);
+      if (flyK[i] > 0.002 && wk) {
+        const a = t * 0.45 * sp + i * 1.9, r = 0.75 + 0.12 * Math.sin(t * 0.6 + i);
+        const e = smooth(flyK[i]); fx = lerp(fx, wk.x + Math.cos(a) * r, e); fy = lerp(fy, headY + Math.sin(t * 0.8 + i) * 0.18, e); fz = lerp(fz, wk.z + Math.sin(a) * r, e);
+      }
+      flies.arr[i * 3] = fx; flies.arr[i * 3 + 1] = fy; flies.arr[i * 3 + 2] = fz;
       // each one glows and dims on its own
       const b = 0.35 + 0.9 * Math.pow(Math.max(0, Math.sin(t * sp * (0.9 + k * 0.5) + p * 3)), 2);
       flyCol[i * 3] = flyC.r * b; flyCol[i * 3 + 1] = flyC.g * b; flyCol[i * 3 + 2] = flyC.b * b;
@@ -1104,6 +1139,30 @@ export function createGrove({ renderer, host, getLook, getMode, mkTag, lesson, c
     walkerGroup.add(walkerBody); walkerGroup.userData.gait = wk.gait; walkerGroup.userData.stride = wk.stride;
   }
   dressWalker(READY[0]);
+  // (#465) life while walking about: tiny crabs, the mudskippers skipping off, the planks dipping, the birdwatcher
+  const life = createGroveLife({ scene, world, shapes: SHAPES, gY, trees, bezAt, distToAny, heron, KF, BOAT, child, signAt: sign.position, skippers, mudCrabs,
+    hideAt, DECK, F0, F1, Z0, FRONT, K, PERSON: SCALE * K, walking: () => walk.on, me: () => walkerGroup.position, camera, getKey, walkerBody: () => walkerBody, isClear: () => weather.clear });
+  // (#471) the weather of the day, the whole town's: rain rings among the roots and out at sea, puddles on the grass by
+  // the hut, a rainbow far out over the sea, mist lying low over the water between the trees (drawn bigger, like the grove)
+  let tNow = 0;
+  const weather = createWeather({ scene, camera, groundAt: (x, z) => walkGround(x, z), scale: K,
+    puddles: [[12.6, -1.4, 0.42, 0.3], [15.4, 3.2, 0.36, -0.5], [19.2, -5.8, 0.4, 0.9], [22.4, 3.9, 0.34, 0.2]],
+    rainbow: { x: -72, y: -4, z: -6, r: 32, ry: Math.PI / 2 },
+    mistSpots: [[-8, 0, -6, 9], [-2, 0, -3, 9], [3, 0, -7, 8], [-6, 0, 4, 9], [1, 0, 5, 8], [-17, 0, 0, 12], [-21, 0, 11, 12], [-17, 0, -12, 12], [5, 0, 1, 6], [-28, 0, -3, 14]],
+    onWater: (x, z) => x < 7.6 && gY(x) < -0.1 && !onPlanks(x, z),
+    waterY: (x, z) => waveY(x, z, tNow) });
+  window.__groveWeather = weather;
+  // (#472) a curio, hidden somewhere different each visit, never marked: on the boardwalks, the lookout, the hide and the
+  // grass round the hut, each spot measured clear of everything solid and reachable on foot
+  // (#472) the spots: in the heron's hide, on the lookout, by the rails along the main boardwalk (twice) and the loop,
+  // by the hut, on the bank, and out on the grass past the hut; every one reached by a path from where you arrive and
+  // seen from where you can stand nearby
+  const CURIO_SPOTS = [[-5, -3.6], [-11.6, 0], [-1.6, 0.6], [4.4, 2], [-4, 7.2], [10.6, -1], [10.6, 4], [16.7, -2.2]];
+  const curio = createCurioSpot({ parent: world, groundAt: (x, z) => walkGround(x, z), spots: CURIO_SPOTS, mat: worldMat, scale: K });
+  window.__groveCurio = curio;
+  [sliceMesh.material, worldMat].forEach((m) => life.dipping(m));
+  spot('birdwatcher', life.bird.g, new THREE.Vector3(0, 1.4, 0), 0.42, new THREE.Vector3(0, 0.65, 0));   // (#465) one line when tapped
+  window.__groveLife = life; setTimeout(() => { window.__groveWalk = walk; window.__groveCam = camera; });
   const walk = createOpenWalk({ camera, controls, shapes: SHAPES, bounds: { x0: -12.9, x1: 26.4, z0: -10.4, z1: 9.4 }, groundAt: walkGround, walker: walkerGroup,
     eye: () => eyeOf(myLook) * K, speed: 2.2, radius: 0.28, cell: 0.15, scale: K, floor: onWalk, boom: 3.4, camPitch: 0.12, lifts: [0, 0.1] });
   // where the visitor is, for those who turn to look at them (through your own eyes, that's the camera)
@@ -1117,6 +1176,8 @@ export function createGrove({ renderer, host, getLook, getMode, mkTag, lesson, c
     scene.traverse((o) => { if (o.isSprite) o.visible = false; });
     scene.fog.near = 14; scene.fog.far = 62;
     keeper.g.position.copy(keeperAt(0.02));
+    weather.start(weatherOfDay(), getKey());   // before the life, so the birdwatcher knows whether it has cleared
+    life.start(() => walk.rebuild()); life.fade(false, 1);
     // you arrive a few steps along the boardwalk, turned towards the Tidewarden and her hut
     const p = pathCurve.getPointAt(0.2); walk.start(p.x, p.z, pathCurve.getTangentAt(0.2).multiplyScalar(-1));
     shade(true);
@@ -1127,16 +1188,16 @@ export function createGrove({ renderer, host, getLook, getMode, mkTag, lesson, c
   function walkStop(fade) {
     if (!walk.on) return;
     shade(false);
-    walk.stop();
+    walk.stop(); life.stop(); weather.stop(); sun.intensity = sunBase;
     lesson3d().forEach((m) => { m.visible = true; }); railsMesh.visible = true;
     scene.traverse((o) => { if (o.isSprite) o.visible = true; });
     scene.fog.near = 40; scene.fog.far = 90;
-    const done = () => { world.visible = false; worldMat.transparent = false; worldMat.opacity = 1; worldMat.needsUpdate = true; };
+    const done = () => { world.visible = false; worldMat.transparent = false; worldMat.opacity = 1; worldMat.needsUpdate = true; life.fade(false, 1); };
     if (!fade || reduced) { done(); return; }
     // the lens widens or narrows smoothly with the rise, rather than jumping as it starts
     lens = { from: camera.fov, to: camera.fov, t: 0 };
     worldMat.transparent = true; worldMat.needsUpdate = true;
-    tween(1.3, (e) => { worldMat.opacity = 1 - e; strips.forEach((st) => { st.mat.opacity = waterMat.opacity * (1 - e); }); }, done);
+    tween(1.3, (e) => { worldMat.opacity = 1 - e; life.fade(true, 1 - e); weather.fade(1 - e); strips.forEach((st) => { st.mat.opacity = waterMat.opacity * (1 - e); }); }, done);
   }
   const _head = new THREE.Vector3();
   function walkUpdate(t, dt) {
@@ -1177,20 +1238,27 @@ export function createGrove({ renderer, host, getLook, getMode, mkTag, lesson, c
   return { scene, camera, controls, update, frameView, applyLook, flyTo, arrive, setShow, setControls, setCleared, tags: tagList, layout,
     // R19 (#252): the lesson never ends with the forest cleared; the last line plants it back
     onLine(L) { if (L.then === 'plant' && cleared) setCleared(false, true); }, isTagOn: (t) => t.on,
-    viewTo, roamSpots, closeView, setRoam, pickables: () => [...Object.values(roamSpots).map((r) => r.hit), ...crabHits], surprise,
+    viewTo, roamSpots, closeView, setRoam, pickables: () => [...Object.values(roamSpots).map((r) => r.hit), ...crabHits, ...(curio.now ? [curio.hit] : [])], surprise,
     // rewards earned on errands (stage 5): the child's crab sign
-    hasSpot: (id) => crabHits.some((h) => h.userData.roam === id),
+    hasSpot: (id) => crabHits.some((h) => h.userData.roam === id) || (id === 'curio:0' && !!curio.now),
+    // (#472) the day's curio: hidden on arrival; picked up, it hops into your hands
+    setCurio: (finds, found) => curio.set(finds, found),
+    takeCurio: () => curio.take(walk.on && walk.mode === 'self' ? walkerGroup.position.clone().setY(walkerGroup.position.y + 0.57 * K) : camera.position.clone().setY(camera.position.y - 0.35 * K)),
     setReward(id, on, grow = false) { if (id === 'crab-sign') setSign(on, grow); },
     // open walking (#334): walk up to someone before talking; see yourself or see through your own eyes; your walker
     attend(id) {
       const sp = id && roamSpots[id];
       // (#348) the view turns to their face: the Tidewarden's (her model's head is 1.07 up, drawn 1.75 times bigger) and
       // the child's (0.7 up); the old aim, scaled with the model, was 1.4 above her head, so the view tipped up at the sky
-      const FACE = { keeper: [0, 1.07, 0], child: [0, 0.7, 0.08] };
+      const FACE = { keeper: [0, 1.07, 0], child: [0, 0.7, 0.08], birdwatcher: [0, 1.08, 0.1] };
+      life.talk(id);
       walk.talkTo(sp ? () => sp.follow.localToWorld(FACE[id] ? _head.set(...FACE[id]) : _head.copy(sp.off).multiplyScalar(0.82)) : null);
     },
     // only people are walked up to; an animal or the boat answers a tap from where you are
-    approach(id, done) { const sp = roamSpots[id]; if (!sp || !walk.on || (id !== 'keeper' && id !== 'child')) { done(); return; } sp.follow.getWorldPosition(_head); walk.approach(_head, done); },
+    approach(id, done) {
+      if (id === 'curio:0') { if (!curio.now || !walk.on) { done(); return; } curio.g.getWorldPosition(_head); walk.approach(_head, done, 0.6 * K); return; }
+      const sp = roamSpots[id]; if (!sp || !walk.on || (id !== 'keeper' && id !== 'child' && id !== 'birdwatcher')) { done(); return; } life.hold(id); sp.follow.getWorldPosition(_head); walk.approach(_head, done); },
+    here: (id) => life.present(id),
     setView(m) { walk.setMode(m); frameView(true); }, get view() { return walk.mode; },
     dress(w) { dressWalker(w); }, get look() { return myLook; },
     // everything a tap can land on: the planks, the water, the trees, people (but never the walker)

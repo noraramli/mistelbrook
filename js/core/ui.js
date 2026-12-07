@@ -150,7 +150,7 @@ const md = (s) => esc(s).replace(/\*(.+?)\*/g, '<em>$1</em>');
 // lesson: the lesson file; scene: the step-inside scene (flyTo, setShow, setControls, frameView);
 // districts: the district list; onFinish(lesson): called when the last line is done; onExit: back to town.
 // One tour serves every district: use(lesson, scene) switches to a lesson before start().
-export function createTour({ lesson, scene, districts, reducedMotion, announce, onFinish, onExit, onEnd = null }) {
+export function createTour({ lesson, scene, districts, reducedMotion, announce, onFinish, onExit, onEnd = null, speakerOf = null }) {
   let S, stops;
   let stop = 0, lineI = 0, typing = null, finishLine = null, farewellOn = false;
   const seen = new Set();
@@ -183,8 +183,11 @@ export function createTour({ lesson, scene, districts, reducedMotion, announce, 
     finishLine = () => { stopType(typing); typing = null; lineEl.textContent = L.text; };
     if (reducedMotion) finishLine();
     else typing = typeText(lineEl, L.text, () => { typing = null; });
+    // (#388) others can speak in a lesson in their own voice, with their own portrait (a line's "who")
+    const sp = speakerOf ? speakerOf(L.who) : null, who = (sp && sp.title) || lesson.keeper.title;
+    if (sp) { $('keeperTitle').textContent = who; if (sp.src) $('dlgPortrait').src = sp.src; }
     // screen readers hear the whole line once, not the typing
-    announce(`${lesson.keeper.title}: ${L.text}`);
+    announce(`${who}: ${L.text}`);
     // a line can change the scene as it's spoken (#252: the last line plants the forest back)
     if (scene.onLine) scene.onLine(L);
     $('next').textContent = isLast() ? (onEnd ? districts.labels.book.finish : 'Back to town') : lineI === s.lines.length - 1 ? 'Next stop' : 'Next';
@@ -210,6 +213,8 @@ export function createTour({ lesson, scene, districts, reducedMotion, announce, 
   function next() {
     if (farewellOn) return;     // the keeper's last question waits for one of its buttons (#315)
     if (typing) { finishLine(); return; }
+    // (#450) a place can hold the line while its job's conversation is still going: Next carries the conversation on
+    if (scene.onNext && scene.onNext()) return;
     const s = stops[stop];
     if (lineI < s.lines.length - 1) { lineI++; showLine(); }
     else if (stop < stops.length - 1) goStop(stop + 1);
@@ -218,6 +223,7 @@ export function createTour({ lesson, scene, districts, reducedMotion, announce, 
     else { onFinish(lesson); if (onEnd) onEnd(lesson); else onExit(); }
   }
   function prev() {
+    if (scene.onBack && scene.onBack()) return;     // (#450) Back steps back through a job's conversation first
     if (lineI > 0) { lineI--; showLine(); }
     else if (stop > 0) goStop(stop - 1, stops[stop - 1].lines.length - 1);
   }

@@ -3,7 +3,8 @@
 // disc. Also draws keeper portraits from their own 3D models.
 import * as THREE from 'three';
 import { part } from './helpers.js';
-import { makeKeeper, makeNetmender, makeMillwright, makeChild, makeCrab, makePerson } from './characters.js';
+import { makeKeeper, makeNetmender, makeMillwright, makeHayward, makeChild, makeCrab, makePerson } from './characters.js';
+import { curioIconModels } from './curios.js';
 
 const lam = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const lit = (em) => new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: em });
@@ -153,6 +154,12 @@ const MODELS = {
     [0.78, -0.78, 0.78 + Math.PI / 2, -0.78 + Math.PI / 2].forEach((a) => add(g, new THREE.BoxGeometry(0.11, 0.08, 0.7), e, { y: 0.14, z: -0.1, ry: a }));
     add(g, new THREE.CylinderGeometry(0.07, 0.07, 0.1, 8), 0x6d5a8c, { y: 0.17, z: -0.1 });
   }); } },
+  // the Commons' seal: the Meeting Oak (#405), a trunk and a round crown on a sea-green seal
+  seal_commons: { view: [0, 0.9, 0.8], light: 'day', build(g) { seal(g, 0x5d7f5a, 0xe2eedc, (e) => {
+    add(g, new THREE.BoxGeometry(0.12, 0.08, 0.36), e, { y: 0.13, z: 0.24 });
+    [[0, -0.16, 0.3], [-0.24, -0.02, 0.2], [0.24, -0.02, 0.2], [0, -0.38, 0.18]].forEach(([x, z, r]) => add(g, new THREE.CylinderGeometry(r, r + 0.02, 0.08, 9), e, { x, y: 0.13, z }));
+    add(g, new THREE.BoxGeometry(0.5, 0.08, 0.05), e, { y: 0.13, z: 0.44 });
+  }); } },
   // the Mistelbrook notebook medallion: a lilac-covered notebook with a sea-green ribbon
   book: { view: [0.3, 0.85, 1], light: 'day', build(g) {
     add(g, new THREE.BoxGeometry(1.1, 0.16, 1.4), 0x7f6c9e, { n: 0.1 }); add(g, new THREE.BoxGeometry(1.02, 0.12, 1.32), 0xf2ead2, { y: 0.06, x: 0.03 });
@@ -221,6 +228,29 @@ const MODELS = {
     [0.62, 0.48, 0.34].forEach((r, i) => add(g, new THREE.TorusGeometry(r, 0.09, 5, 16), [0xd9c39a, 0xcdb68b, 0xd2bc92][i], { y: i * 0.04, rx: Math.PI / 2, n: 0.1 }));
     add(g, new THREE.CylinderGeometry(0.09, 0.09, 0.5, 5), 0xd9c39a, { x: 0.7, y: 0.1, z: 0.25, rz: 1.2, ry: 0.5 });
   } },
+  // the Commons' help cards (stop 5, #449): learning at the Skills Hall (an open book with a quill), an early rest (a
+  // garden bench with a cushion), a new job far from home (a road winding away to a little signpost)
+  helpLearn: { view: [0.2, 0.8, 1], light: 'day', build(g) {
+    [-1, 1].forEach((sd) => add(g, new THREE.BoxGeometry(0.62, 0.06, 0.82), 0xf4eedf, { x: sd * 0.32, y: 0.06, rz: sd * -0.12, n: 0.05 }));
+    add(g, new THREE.BoxGeometry(1.36, 0.05, 0.9), 0x7f6c9e, { y: -0.01, n: 0.08 });
+    [-1, 1].forEach((sd) => [0.18, 0.02, -0.14].forEach((z) => add(g, new THREE.BoxGeometry(0.42, 0.012, 0.035), 0xb6aac6, { x: sd * 0.33, y: 0.1 + (sd > 0 ? -0.03 : 0.03) * 0, z })));
+    add(g, new THREE.ConeGeometry(0.07, 0.9, 5), 0xf6f2e6, { x: 0.45, y: 0.35, z: -0.1, rz: -0.7, sz: 0.35 });
+    add(g, new THREE.CylinderGeometry(0.012, 0.012, 0.4, 4), 0x5a4a3a, { x: 0.22, y: 0.14, z: -0.1, rz: -0.7 });
+  } },
+  helpRest: { view: [0.35, 0.35, 1], light: 'day', build(g) {
+    add(g, new THREE.BoxGeometry(1.3, 0.08, 0.42), 0x9a7650, { y: 0.3, n: 0.1 });
+    add(g, new THREE.BoxGeometry(1.3, 0.34, 0.07), 0x8c6b4b, { y: 0.56, z: -0.2, n: 0.1 });
+    [-0.55, 0.55].forEach((x) => add(g, new THREE.BoxGeometry(0.08, 0.3, 0.38), 0x6f5640, { x, y: 0.13 }));
+    add(g, new THREE.BoxGeometry(0.46, 0.1, 0.34), 0xc46f63, { x: -0.25, y: 0.38, n: 0.08 });
+    add(g, new THREE.CylinderGeometry(0.75, 0.75, 0.04, 14), 0x8fbb6c, { y: -0.02, n: 0.12 });
+  } },
+  helpAway: { view: [0.1, 0.7, 1], light: 'day', build(g) {
+    add(g, new THREE.CylinderGeometry(0.8, 0.8, 0.05, 14), 0x8fbb6c, { y: -0.03, n: 0.14 });
+    [[0, 0.55, 0.3], [0.18, 0.25, 0.24], [0.02, -0.05, 0.19], [-0.15, -0.32, 0.14], [-0.02, -0.55, 0.1]].forEach(([x, z, w], i) => add(g, new THREE.BoxGeometry(w, 0.02, 0.34), 0xd9c39a, { x, z, ry: [0.5, -0.4, 0.5, -0.3, 0.2][i], n: 0.06 }));
+    add(g, new THREE.CylinderGeometry(0.025, 0.03, 0.55, 5), 0x6f5640, { x: 0.16, y: 0.27, z: -0.6 });
+    add(g, new THREE.BoxGeometry(0.34, 0.12, 0.03), 0xd9c39a, { x: 0.26, y: 0.47, z: -0.6, n: 0.05 });
+    add(g, new THREE.ConeGeometry(0.16, 0.36, 5), 0x6f9a6a, { x: -0.48, y: 0.18, z: -0.35 }); add(g, new THREE.ConeGeometry(0.13, 0.3, 5), 0x7fae5e, { x: 0.52, y: 0.15, z: 0.05 });
+  } },
   // the map medallion (#304): a folded parchment map with two little islands, a pond, a dotted path and a pin
   map: { view: [0.15, 0.95, 1], light: 'day', build(g) {
     [[-0.56, 0.1], [0, 0.07], [0.56, -0.1]].forEach(([x, rz], i) => add(g, new THREE.BoxGeometry(0.58, 0.05, 1.2), [0xead7a6, 0xdcc791, 0xead7a6][i], { x, y: i === 1 ? 0.05 : 0, rz, n: 0.06 }));
@@ -252,7 +282,9 @@ const MODELS = {
   walkOn: { view: [0, 0.15, 1], light: 'day', build(g) { signpost(g, true); } },
   walkBack: { view: [0, 0.15, 1], light: 'day', build(g) { signpost(g, false); } },
   turnLeftSign: { view: [0, 0.15, 1], light: 'day', build(g) { signpost(g, 'left'); } },
-  turnRightSign: { view: [0, 0.15, 1], light: 'day', build(g) { signpost(g, 'right'); } }
+  turnRightSign: { view: [0, 0.15, 1], light: 'day', build(g) { signpost(g, 'right'); } },
+  // (#455) the Curios' pictures in the notebook, from the same little models as in the world
+  ...curioIconModels()
 };
 
 function lightScene(scene, kind) {
@@ -311,6 +343,13 @@ export function renderIcons(size = 192, { childLook = null, people = null } = {}
     renderer.setClearColor(0xdfe9e2, 1); renderer.render(scene, cam);
     out.portraitMillwright = renderer.domElement.toDataURL('image/png');
   }
+  // the Hayward's portrait, drawn the same way from his own model (the Commons, #444)
+  {
+    const scene = new THREE.Scene(), k = makeHayward(1); k.marker.visible = false; k.light.intensity = 0.8; scene.add(k.g); lightScene(scene, 'day');
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); cam.position.set(0.5, 1.3, 2.2); cam.lookAt(0.04, 1.06, 0);
+    renderer.setClearColor(0xdfe9e2, 1); renderer.render(scene, cam);
+    out.portraitHayward = renderer.domElement.toDataURL('image/png');
+  }
   // the child with a bucket's picture, from their own model in the look the owner chose (#225)
   if (childLook) {
     const scene = new THREE.Scene(), c = makeChild(childLook, 1); scene.add(c.g); lightScene(scene, 'day');
@@ -320,9 +359,13 @@ export function renderIcons(size = 192, { childLook = null, people = null } = {}
   }
   // the people met on the quay (stage 7): head and shoulders, from their own models in the looks the owner chose (#267)
   out.portraits = {};
-  Object.entries(people || {}).forEach(([id, look]) => {
-    const scene = new THREE.Scene(), p = makePerson(look, 1); scene.add(p.g); lightScene(scene, 'day');
-    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); const hh = look.height || 1; cam.position.set(-0.4 * hh, 1.28 * hh + (look.child ? 0.06 : 0), 1.4 * hh); cam.lookAt(0.0, 1.1 * hh + (look.child ? 0.06 : 0), 0.04);   // a child is shorter, with a larger head   // from their left, so the fisher's line stays clear of her face
+  Object.entries(people || {}).forEach(([id, looks]) => {
+    // (#463) a few who belong together (the chatting pair, the old couple, the picnic family) share one picture, side by side
+    const scene = new THREE.Scene(), group = [].concat(looks), n = group.length;
+    group.forEach((lk, i) => { const p = makePerson(lk, 1); p.g.position.x = (i - (n - 1) / 2) * 0.42; p.g.rotation.y = n > 1 ? (i - (n - 1) / 2) * -0.25 : 0; scene.add(p.g); });
+    lightScene(scene, 'day');
+    const look = group[0], far = n > 1 ? 1 + 0.32 * (n - 1) : 1;
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); const hh = n > 1 ? 1 : look.height || 1; cam.position.set(-0.4 * hh, 1.28 * hh + (look.child && n === 1 ? 0.06 : 0) - (n > 1 ? 0.02 : 0), 1.4 * hh * far); cam.lookAt(0.0, 1.1 * hh + (look.child && n === 1 ? 0.06 : 0) - (n > 1 ? 0.04 : 0), 0.04);   // a child is shorter, with a larger head   // from their left, so the fisher's line stays clear of her face
     renderer.setClearColor(0xdfe9e2, 1); renderer.render(scene, cam);
     out.portraits[id] = renderer.domElement.toDataURL('image/png');
   });

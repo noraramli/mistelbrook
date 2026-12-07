@@ -1134,6 +1134,17 @@
             ]
           ]
         }
+      },
+      {
+        "id": "washer",
+        "title": "The neighbour",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "Washing day! In this breeze, it'll all be dry by lunchtime."
+          ]
+        },
+        "approved":"owner, #470, as it stands"
       }
     ],
     "surprises": [
@@ -1190,5 +1201,40 @@
         "says": "A fresh loaf of bread cools on a little table in front of the cottage."
       }
     }
-  ]
+  ],
+  "curios": {
+    "about": "Curios on the hill (#472): small finds hidden in a different spot each visit while walking about. Claude's drafts, approved by the owner as they stand (#473, 7 December 2026). No facts.",
+    "finds": [
+      {
+        "id": "horseshoe",
+        "name": "A worn horseshoe",
+        "line": "Rusty and worn smooth. Perhaps the donkey lost it on the way to the windmill?"
+      },
+      {
+        "id": "cog",
+        "name": "A little wooden cog",
+        "line": "A spare from the windmill, with one tooth missing."
+      },
+      {
+        "id": "wool",
+        "name": "A tuft of sheep's wool",
+        "line": "Soft as a cloud. It was caught on the hedge."
+      },
+      {
+        "id": "peg",
+        "name": "A lost clothes peg",
+        "line": "It must have flown off the washing line on a windy day."
+      },
+      {
+        "id": "acorn",
+        "name": "A shiny acorn",
+        "line": "Brown and glossy, with a little cap that fits just right."
+      },
+      {
+        "id": "marble",
+        "name": "A child's marble",
+        "line": "Blue glass with a white swirl inside. Somebody will be looking for it."
+      }
+    ]
+  }
 }

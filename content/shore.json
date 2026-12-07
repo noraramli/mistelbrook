@@ -787,6 +787,17 @@
             "I'm meant to be home before the hut's lantern is lit. Oops."
           ]
         }
+      },
+      {
+        "id": "birdwatcher",
+        "title": "The birdwatcher",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "Shh… the heron's just over there. I've been watching it for hours."
+          ]
+        },
+        "drafted": "Claude, #465; approved by the owner as it stands, #466"
       }
     ],
     "surprises": [
@@ -883,5 +894,40 @@
     ],
     "try": "Next time you see a picture of a warm coast, look for trees standing in the water on tangled roots. Now you know what they're doing there.",
     "invite": "Come and see me in my hut sometime. I have five questions for you, and I think you'll know them all."
+  },
+  "curios": {
+    "about": "Curios in the mangroves (#472): small finds hidden in a different spot each visit while walking about. Claude's drafts, approved by the owner as they stand (#473, 7 December 2026). No facts.",
+    "finds": [
+      {
+        "id": "crabshell",
+        "name": "A crab's empty shell",
+        "line": "Light as paper, and still a little bit orange. Nobody's home."
+      },
+      {
+        "id": "heronfeather",
+        "name": "A grey heron feather",
+        "line": "Long and soft, and the colour of a rainy sky."
+      },
+      {
+        "id": "snail",
+        "name": "A curly snail shell",
+        "line": "Round and round it goes, smaller and smaller, right to the middle."
+      },
+      {
+        "id": "driftwood",
+        "name": "A piece of driftwood",
+        "line": "Smooth and silver, as if the sea has been polishing it for years."
+      },
+      {
+        "id": "bead",
+        "name": "A painted shell bead",
+        "line": "Somebody painted it sea-green and wore it on a string, long ago."
+      },
+      {
+        "id": "boat",
+        "name": "A tiny wooden boat",
+        "line": "Just big enough for a crab to sail in."
+      }
+    ]
   }
 }

@@ -44,6 +44,27 @@ export function createKeepsakes({ lessons, districts, progress, icons, portraits
     else progress.markRead(id);
     refresh();
   }
+  // (#455) the Curios page: every place's small finds, each found one with its little picture and a line; those still
+  // to find show as empty, faint discs with nothing written (as seals not yet earned do)
+  const C = L.curios;
+  function showCurios() {
+    onDone = null; back = document.activeElement;
+    const places = ORDER.filter((id) => lessons[id] && lessons[id].curios);
+    const any = places.some((id) => progress.curiosOf(id).length);
+    page.innerHTML = `
+      <p class="eyebrow">${esc(L.title)}</p>
+      <h2 id="ksTitle">${esc(C.title)}</h2>
+      <p class="ks-cur-intro">${esc(any ? C.intro : C.none)}</p>
+      ${places.map((id) => { const got = progress.curiosOf(id); return `<h3>${esc(nameOf(id))}</h3><ul class="ks-curios">${lessons[id].curios.finds.map((c) => got.includes(c.id)
+        ? `<li>${disc('curio_' + c.id)}<div><b>${esc(c.name)}</b><span>${esc(c.line)}</span></div></li>`
+        : `<li class="faint">${disc('', 'faint')}<span class="sr-only">${esc(C.notYet)}</span></li>`).join('')}</ul>`; }).join('')}
+      <button class="btn ks-done" id="ksDone" type="button">${esc(L.close)}</button>`;
+    sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('open'));
+    page.scrollTop = 0;
+    $('ksDone').addEventListener('click', close);
+    $('ksDone').focus({ preventScroll: true });
+    progress.curiosRead(); refresh();
+  }
   function close() {
     if (sheet.hidden) return false;
     sheet.classList.remove('open'); sheet.hidden = true;
@@ -60,17 +81,17 @@ export function createKeepsakes({ lessons, districts, progress, icons, portraits
     menu.innerHTML = `<h2>${esc(L.title)}</h2><p>${esc(L.intro)}</p><div class="book-seals">${ORDER.filter(has).map((id) => {
       const ok = earned(id), n = nameOf(id);
       return `<button class="book-seal${ok && !progress.bookRead(id) ? ' new' : ''}" type="button" data-place="${id}"${ok ? '' : ' disabled'} aria-label="${esc(ok ? n : `${n}, ${L.notYet}`)}">${disc(lessons[id].keepsake.seal, ok ? '' : 'faint')}<small>${esc(n)}</small></button>`;
-    }).join('')}</div>`;
+    }).join('')}</div>${ORDER.some((id) => lessons[id] && lessons[id].curios) ? `<button class="book-curios${progress.curiosNew ? ' new' : ''}" type="button">${disc('curio_shell')}<span>${esc(C.button)}</span></button>` : ''}`;
   }
   function refresh() {
-    const unread = ORDER.some((id) => earned(id) && !progress.bookRead(id));
+    const unread = ORDER.some((id) => earned(id) && !progress.bookRead(id)) || progress.curiosNew;
     btn.classList.toggle('new', unread);
     if (!menu.hidden) fillMenu();
   }
   const closeMenu = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
   btn.setAttribute('aria-label', L.medallion); btn.title = L.medallion;
   btn.addEventListener('click', () => { const open = menu.hidden; document.dispatchEvent(new CustomEvent('menus:close')); if (open) { fillMenu(); menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); } });
-  menu.addEventListener('click', (e) => { const b = e.target.closest('.book-seal'); if (!b || b.disabled) return; closeMenu(); show(b.dataset.place, 'read'); });
+  menu.addEventListener('click', (e) => { if (e.target.closest('.book-curios')) { closeMenu(); showCurios(); return; } const b = e.target.closest('.book-seal'); if (!b || b.disabled) return; closeMenu(); show(b.dataset.place, 'read'); });
   document.addEventListener('menus:close', closeMenu);
   refresh();
 

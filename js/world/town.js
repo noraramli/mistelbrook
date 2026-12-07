@@ -5,6 +5,7 @@ import { mulberry32, lerp, clamp, smooth, ease, reduced, part, bake, glow, tubeA
 import { makeKeeper, makeVillager, makeCrab } from '../core/characters.js';
 import { createHarbourPlot } from '../districts/harbour/plot.js';
 import { createMillPlot } from '../districts/mill/plot.js';
+import { createCommonsPlot } from '../districts/commons/plot.js';
 
 // lessons: the content of every district beyond the Shore, by id (the Harbour, the Mill, ...)
 export function createTown({ renderer, getLook, mkTag, shore, districts, lessons = {} }) {
@@ -428,7 +429,7 @@ export function createTown({ renderer, getLook, mkTag, shore, districts, lessons
   const statusOf = (id) => (districts.districts.find((x) => x.id === id) || {}).status;
   const revealed = (id) => { const by = Object.keys(nextOf).find((k) => nextOf[k] === id); return !by || by === 'shore' || statusOf(by) === 'open'; };
   const hiddenIds = new Set(), placeholders = {};
-  const BUILT = { harbour: createHarbourPlot, mill: createMillPlot };
+  const BUILT = { harbour: createHarbourPlot, mill: createMillPlot, commons: createCommonsPlot };
   const locked = districts.districts.filter((d) => (d.status !== 'open' || BUILT[d.id]) && d.map);
   locked.forEach((d, di) => {
     if (BUILT[d.id]) {
@@ -477,7 +478,9 @@ export function createTown({ renderer, getLook, mkTag, shore, districts, lessons
   const SHORE_VIEW = target.clone(), WIDE_VIEW = new THREE.Vector3(-7.6, 0, -7.4), WIDE = 1.55;
   // With the Mill open too, the view moves left to hold it; on tall screens it widens further (tall), so all
   // three districts fit across a phone.
-  const VIEWS = { harbour: { centre: WIDE_VIEW, spread: WIDE, reach: 27 }, 'harbour,mill': { centre: new THREE.Vector3(-15.6, 0, -5.6), spread: 1.62, tall: 2.15, reach: 34 } };
+  const VIEWS = { harbour: { centre: WIDE_VIEW, spread: WIDE, reach: 27 }, 'harbour,mill': { centre: new THREE.Vector3(-15.6, 0, -5.6), spread: 1.62, tall: 2.15, reach: 34 },
+    // with the Commons open too, to the Shore's right (build phase 1, December 2026: tuned in the browser)
+    'commons,harbour,mill': { centre: new THREE.Vector3(-3.6, 0, -7.5), spread: 1.95, tall: 2.95, reach: 40 } };
   let spread = 1, view = null;
   function fitView() {
     const open = Object.keys(plots).filter((id) => mistTarget[id] === 0).sort().join(',');
@@ -661,5 +664,9 @@ export function createTown({ renderer, getLook, mkTag, shore, districts, lessons
   }
   function setPlace(id) { chosen = id; Object.entries(plots).forEach(([k, pl]) => pl.setChosen && pl.setChosen(k === id)); }
   const setReward = (id, on) => { if (id === 'crab-sign') crabSign.visible = on; };
+  // testing only (build phase 1, December 2026): ?show=commons shows the Commons in town before it has a lesson,
+  // worn as a first visitor will find it; add &mended to see it mended. Nothing is saved, and visitors never see it.
+  { const q = new URLSearchParams(location.search);
+    if ((q.get('show') || '').split(',').includes('commons') && plots.commons) { liftMist('commons'); plots.commons.setMended(q.has('mended')); window.commonsCheck = { camera, controls, plot: plots.commons, surprise }; } }
   return { setReward, releaseMist, mistFocus, greet, setPlace, focusOf, placeCentre, scene, camera, controls, update, resize, applyLook, liftMist, surprise, surpriseHits: [...surpriseHits, ...Object.values(plots).flatMap((p) => p.hits)], pickables: [keeperHit, groveHit, hutHit], tags, home, get target() { return target.clone(); }, groveCentre: new THREE.Vector3(MUD_C[0], 1, MUD_C[1]), hutCentre: new THREE.Vector3(HUT.x, 1.2, HUT.z), get frame() { return frame; } };
 }

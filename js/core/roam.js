@@ -7,7 +7,7 @@
 // All the words come from the lesson file's `roam` section; the scene supplies the spots (scene.roamSpots).
 import { $, typeText, stopType } from './helpers.js';
 
-export function createRoam({ announce, reducedMotion, isFinished, isNight, choices, clearChoices, onBegin, portraitOf, errands }) {
+export function createRoam({ announce, reducedMotion, isFinished, isNight, choices, clearChoices, onBegin, portraitOf, errands, curios = null }) {
   let lesson = null, scene = null, R = null, on = false, talking = null, typing = null, finishLine = null;
   const chatIdx = {};            // which conversation each character starts next, for this visit
   let cur = null;                // the conversation under way: its lines, and which one is showing
@@ -21,16 +21,17 @@ export function createRoam({ announce, reducedMotion, isFinished, isNight, choic
     (R.objects || []).forEach((o) => list.push({ ...o, kind: 'object' }));
     // the other crabs, so keyboard and screen-reader visitors can count them too (stage 5)
     (R.more || []).forEach((o) => list.push({ ...o, kind: 'surprise' }));
-    return list.filter((e) => scene.roamSpots[e.id] || (scene.hasSpot && scene.hasSpot(e.id)));
+    // (#455) a curio hidden somewhere this visit (keyboard and screen-reader visitors can find it in the list too)
+    if (lesson.curios && curios) list.push({ id: 'curio:0', kind: 'curio', title: curios.labels.who });
+    // (#461) someone who isn't out right now (not today's visitor, or gone home for the evening) isn't there to meet
+    return list.filter((e) => (scene.roamSpots[e.id] || (scene.hasSpot && scene.hasSpot(e.id))) && (!scene.here || scene.here(e.id)));
   }
 
   function use(l, sc) {
     lesson = l; scene = sc; R = l.roam;
-    whoList.innerHTML = '';
-    entries().forEach((e) => {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = e.title; b.addEventListener('click', () => { showWho(false); tap(e.id); });
-      const li = document.createElement('li'); li.appendChild(b); whoList.appendChild(li);
-    });
+    // (#455) one curio not yet found is hidden somewhere new this visit
+    if (l.curios && curios && scene.setCurio) scene.setCurio(l.curios.finds, curios.found(l.id || 'shore'));
+    buildWho();
     whoBtn.textContent = R.who;
     errands.use(l);
     // a reward already earned stands in the scene on every visit
@@ -58,8 +59,12 @@ export function createRoam({ announce, reducedMotion, isFinished, isNight, choic
     // once their errand is done, a character says their thank-you lines instead of their usual daytime ones (for a
     // delivery, that's whoever received it)
     const thanked = [er, erR].find((x) => x && errands.state(x) === 'done' && (x.receiver || x.giver) === e.id);
-    const day = (thanked && thanked.done && thanked.done.length ? thanked.done : done && L.after && L.after.length ? L.after : L.before) || [];
-    const chats = (isNight() && L.night && L.night.length ? L.night : day).map((c) => (Array.isArray(c) ? [...c] : [c]));
+    const part = thanked && thanked.done && thanked.done.length ? 'done' : done && L.after && L.after.length ? 'after' : 'before';
+    const day = (part === 'done' ? thanked.done : L[part]) || [];
+    const night = isNight() && L.night && L.night.length;
+    // (#457) each conversation remembers which it is, so a line can set something moving (the kite climbs as the girl
+    // says it will): the character's `moves` list names the part, the conversation and the line, counted from 1
+    const chats = (night ? L.night : day).map((c, n) => Object.assign(Array.isArray(c) ? [...c] : [c], { part: night ? 'night' : part, n: n + 1 }));
     // an errand not yet taken on is asked for at the end of whichever conversation they're having (stage 5: nothing is
     // marked, they ask when you talk to them)
     if (er && errands.state(er) === 'new') { if (!chats.length) chats.push([]); chats.forEach((c) => c.push(er.ask)); }
@@ -69,6 +74,8 @@ export function createRoam({ announce, reducedMotion, isFinished, isNight, choic
   function sayLine(e, lines, i) {
     cur = { lines, i };
     say(e.title, lines[i] || '');
+    const mv = (e.moves || []).find((m) => m.when === lines.part && m.chat === lines.n && m.line === i + 1);
+    if (mv && scene.lineMove) scene.lineMove(e.id, mv.do);
     const er = errands.forGiver(e.id), asking = er && errands.state(er) === 'new' && i === lines.length - 1;
     clearChoices();
     $('next').hidden = asking || i >= lines.length - 1; $('next').textContent = 'Next';
@@ -93,6 +100,8 @@ export function createRoam({ announce, reducedMotion, isFinished, isNight, choic
   // an animal or a thing with a surprise plays it (any of the crabs can be tapped: "crab:3" is the fourth)
   function tap(id) {
     if (!on) return;
+    // (#455) a curio: it hops into your hands, goes into the notebook, and the box says what it is
+    if (id.startsWith('curio')) { if (talking) close(); const c = scene.takeCurio && scene.takeCurio(); if (c) foundCurio(c); return; }
     const e = find(id.split(':')[0]);
     if (e && e.kind === 'surprise') {
       if (talking) close();
@@ -157,6 +166,15 @@ export function createRoam({ announce, reducedMotion, isFinished, isNight, choic
     if (!cur || cur.i >= cur.lines.length - 1) return;
     sayLine(e, cur.lines, cur.i + 1);
   }
+  function foundCurio(c) {
+    curios.add(lesson.id || 'shore', c.id);
+    talking = 'curio:0'; cur = null; document.body.dataset.talking = 'on';
+    const pic = curios.picture(c.id); $('dlgPortrait').hidden = !pic; if (pic) $('dlgPortrait').src = pic;
+    $('stopName').textContent = ''; clearChoices();
+    say(c.name, `${c.line} ${curios.labels.kept}`);
+    $('next').hidden = true; $('prev').hidden = false; $('prev').textContent = R.goodbye;
+    requestAnimationFrame(() => { scene.frameView(); $('prev').focus({ preventScroll: true }); });
+  }
   // back to looking around
   function close() {
     if (!talking) return false;
@@ -173,7 +191,16 @@ export function createRoam({ announce, reducedMotion, isFinished, isNight, choic
   $('next').addEventListener('click', () => { if (on) next(); });
   $('prev').addEventListener('click', () => { if (on) close(); });
 
-  function showWho(show) { whoList.hidden = !show; whoBtn.setAttribute('aria-expanded', String(show)); if (show) whoList.querySelector('button').focus({ preventScroll: true }); }
+  // the keyboard list of who's here (built again each time it opens, as people come and go with the time of day)
+  function buildWho() {
+    whoList.innerHTML = '';
+    if (!lesson) return;
+    entries().forEach((e) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = e.title; b.addEventListener('click', () => { showWho(false); tap(e.id); });
+      const li = document.createElement('li'); li.appendChild(b); whoList.appendChild(li);
+    });
+  }
+  function showWho(show) { if (show) buildWho(); whoList.hidden = !show; whoBtn.setAttribute('aria-expanded', String(show)); if (show) whoList.querySelector('button').focus({ preventScroll: true }); }
   whoBtn.addEventListener('click', () => showWho(whoList.hidden));
   document.addEventListener('menus:close', () => { if (!whoList.hidden) showWho(false); });
 

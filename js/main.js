@@ -17,9 +17,12 @@ import { createRoam } from './core/roam.js';
 import { createGrove } from './districts/shore/grove.js';
 import { createHut } from './districts/shore/hut.js';
 import { createQuay, QUAY_TALKERS } from './districts/harbour/quay.js';
+import { GROVE_LOOKS } from './districts/shore/grove-life.js';
+const GROVE_TALKERS = { gbirdwatcher: GROVE_LOOKS.birdwatcher };
 import { createLoft } from './districts/harbour/loft.js';
 import { createHill, MILL_TALKERS } from './districts/mill/hill.js';
 import { createWindmillRoom } from './districts/mill/windmill.js';
+import { createCommonsLesson, COMMONS_TALKERS } from './districts/commons/green.js';
 
 // The visitor's progress (lifted mist, finished lessons) is one saved record: see core/progress.js.
 // For testing: ?open=harbour opens one for this visit, ?mist=reset starts as a first visit.
@@ -28,6 +31,10 @@ async function loadJSON(path) { const r = await fetch(path); if (!r.ok) throw ne
 
 try {
   const [shore, districts] = await Promise.all([loadJSON('content/shore.json'), loadJSON('content/districts.json')]);
+  // testing only (build phase 2, December 2026): ?show=commons opens the Commons and its lesson for this visit, before
+  // visitors can see it (its words are in content/commons.json, which the game doesn't read otherwise). Nothing is saved.
+  if ((new URLSearchParams(location.search).get('show') || '').split(',').includes('commons')) {
+    const c = districts.districts.find((d) => d.id === 'commons'); if (c) { c.content = 'content/commons.json'; c.status = 'open'; } }
   // every other district that has its own content file (the Harbour, the Mill, ...)
   const more = districts.districts.filter((d) => d.content && d.id !== 'shore');
   const lessons = Object.fromEntries(await Promise.all(more.map(async (d) => [d.id, await loadJSON(d.content)])));
@@ -107,7 +114,7 @@ async function boot(shore, districts, lessons) {
   // the child with a bucket joins the grove in the look the owner chose (#219, #225)
   const childLook = ((shore.roam && shore.roam.characters) || []).find((c) => c.id === 'child')?.look || null;
   await breath(55);
-  const icons = renderIcons(192, { childLook, people: { ...QUAY_TALKERS, ...MILL_TALKERS } });
+  const icons = renderIcons(192, { childLook, people: { ...QUAY_TALKERS, ...GROVE_TALKERS, ...MILL_TALKERS, ...COMMONS_TALKERS } });
   $('dlgPortrait').src = icons.portrait; $('quizPortrait').src = icons.portrait;
 
   let mode = null;
@@ -125,22 +132,24 @@ async function boot(shore, districts, lessons) {
   await breath(60);
   const town = createTown({ renderer, getLook, mkTag, shore, districts, lessons });
   await breath(66);
-  const grove = createGrove({ renderer, host, getLook, getMode, mkTag, lesson: shore, childLook });
+  const grove = createGrove({ renderer, host, getLook, getMode, mkTag, lesson: shore, childLook, getKey: () => (light && light.key) || 'morning' });
   await breath(82);
   const hut = createHut({ renderer, host, getMode });
   // made after the grove, so its buttons join the grove's in the dialogue box
   await breath(83);
-  const quay = createQuay({ renderer, host, getLook, getMode, mkTag, lesson: harbour, icons });
+  // (#455) the quay's day has a rhythm (who's out follows the light), and its neighbours come from places already open
+  const quay = createQuay({ renderer, host, getLook, getMode, mkTag, lesson: harbour, icons, getKey: () => (light && light.key) || 'morning', isOpen: (id) => progress.opened().has(id), childLook });
   await breath(88);
   const loft = createLoft({ renderer, host, getMode });
   await breath(89);
-  const hill = createHill({ renderer, host, getMode, mkTag, lesson: lessons.mill, icons });
+  const hill = createHill({ renderer, host, getMode, mkTag, lesson: lessons.mill, icons, getKey: () => (light && light.key) || 'morning' });
   await breath(94);
   const windmillRoom = createWindmillRoom({ renderer, host, getMode });
+  const green = lessons.commons ? createCommonsLesson({ renderer, host, getMode, mkTag, lesson: lessons.commons, icons }) : null;
   lessonScene = grove; quizScene = hut;
   // each district's lesson scene and its keeper's home (a district may not have them built yet)
-  const SCENES = { shore: { lesson: grove, home: hut }, harbour: { lesson: quay, home: loft }, mill: { lesson: hill, home: windmillRoom } };
-  const INSIDE = [grove, hut, quay, loft, hill, windmillRoom];
+  const SCENES = { shore: { lesson: grove, home: hut }, harbour: { lesson: quay, home: loft }, mill: { lesson: hill, home: windmillRoom }, ...(green ? { commons: { lesson: green, home: null } } : {}) };
+  const INSIDE = [grove, hut, quay, loft, hill, windmillRoom, ...(green ? [green] : [])];
   await breath(95);
   light = createLight({ icons, apply(L) {
     town.applyLook(L); INSIDE.forEach((sc) => sc.applyLook(L));
@@ -242,6 +251,8 @@ async function boot(shore, districts, lessons) {
   // ---------- stepping inside the mangroves, and back ----------
   function veil(to, dur, done) { const v = $('veil'), from = parseFloat(v.style.opacity || 0); tween(dur, (e) => { v.style.opacity = lerp(from, to, e); }, done); }
   const tour = createTour({ lesson: shore, scene: grove, districts, reducedMotion: reduced, announce, onFinish: finishLesson, onExit: () => backToTown(),
+    // (#388) who says a line: the keeper, or (the Commons) someone else in their own voice and portrait
+    speakerOf: (who) => (who ? { title: (here.speakers || {})[who] || here.keeper.title, src: icons.portraits['c' + who] || icons.portraits[who] || null } : { title: here.keeper.title, src: PORTRAIT[here.id || 'shore'] }),
     // (#314, #315) once the notebook page closes, while the keeper's quiz is still unvisited, the keeper invites you to it
     // in the dialogue box: "Visit the hut" goes straight in (the mist moment waits), "Back to town" carries on
     onEnd: (lesson) => { const id = lesson.id || 'shore'; keepsakes.end(id, () => {
@@ -254,8 +265,12 @@ async function boot(shore, districts, lessons) {
   // errands in free roam (stage 5): the child's crab count, and its reward, the crab sign, in the grove and in town
   const errands = createErrands({ progress, announce, icons, onReward(id) { lessonScene.setReward && lessonScene.setReward(id, true, true); town.setReward(id, true); } });
   progress.rewards.forEach((id) => town.setReward(id, true));
-  const roam = createRoam({ errands, mkTag, announce, reducedMotion: reduced, isFinished: (id) => progress.isFinished(id), isNight: () => light.key === 'night',
-    choices: tour.choices, clearChoices: tour.clearChoices, portraitOf: (id) => (id === 'keeper' ? PORTRAIT[here.id || 'shore'] : id === 'child' ? icons.portraitChild || null : icons.portraits[id] || null),
+  // (#455) Curios: small finds while walking about, kept in the notebook
+  const CL = districts.labels.book.curios;
+  const curios = { labels: CL, found: (place) => progress.curiosOf(place), picture: (id) => icons['curio_' + id] || null,
+    add(place, id) { const c = (PLACES[place] && PLACES[place].curios && PLACES[place].curios.finds.find((f) => f.id === id)) || null; progress.findCurio(place, id); keepsakes.refresh(); if (c) announce(CL.found.replace('{name}', c.name)); } };
+  const roam = createRoam({ errands, mkTag, announce, reducedMotion: reduced, isFinished: (id) => progress.isFinished(id), isNight: () => light.key === 'night', curios,
+    choices: tour.choices, clearChoices: tour.clearChoices, portraitOf: (id) => (id === 'keeper' ? PORTRAIT[here.id || 'shore'] : id === 'child' ? icons.portraitChild || null : (({ harbour: 'q', shore: 'g' })[here.id || 'shore'] && icons.portraits[({ harbour: 'q', shore: 'g' })[here.id || 'shore'] + id]) || icons.portraits[id] || null),   // (#463) each place's own people first (#465: the mangroves' too)
     onBegin: () => { tour.start(progress.isFinished(here.id || 'shore')); requestAnimationFrame(() => $('next').focus({ preventScroll: true })); } });
   // (#366) the first pictures of a place take a moment to prepare (longer on an iPad). The mist waits for them, so it
   // lifts smoothly instead of the place appearing all at once: until a few pictures in a row have come quickly, or 3 s
@@ -276,7 +291,7 @@ async function boot(shore, districts, lessons) {
     setTimeout(() => veil(1, reduced ? 0.1 : 0.55, () => { inside(); settled(() => veil(0, reduced ? 0.1 : 0.9)); }), dur * 1000 * 0.62);
   }
   // step into a district's lesson or its keeper's home (the Shore's grove and hut, the Harbour's quay and net loft)
-  const PORTRAIT = { shore: icons.portrait, harbour: icons.portraitNetmender, mill: icons.portraitMillwright };
+  const PORTRAIT = { shore: icons.portrait, harbour: icons.portraitNetmender, mill: icons.portraitMillwright, commons: icons.portraitHayward };
   // keepsakes and the Mistelbrook notebook (stage 6): a page at the end of each lesson, and the notebook medallion
   const keepsakes = createKeepsakes({ lessons: PLACES, districts, progress, icons, portraits: PORTRAIT, announce });
   function enterLesson(id = place) {
@@ -686,7 +701,7 @@ async function boot(shore, districts, lessons) {
       if (!tapped) return;
       const hit = pickRoam(e);
       // where you can walk anywhere, tapping a person (or a loose hen, or a float) walks you up to them first, then you talk (#332, #341)
-      const person = typeof hit === 'string' && (!hit.includes(':') || hit.startsWith('hen:') || hit.startsWith('float:')) && hit !== 'hen' && lessonScene.approach && lessonScene.walking;
+      const person = typeof hit === 'string' && (!hit.includes(':') || hit.startsWith('hen:') || hit.startsWith('float:') || hit.startsWith('curio:')) && hit !== 'hen' && lessonScene.approach && lessonScene.walking;
       if (person && roam.talking !== hit) { if (roam.talking) roam.close(); lessonScene.approach(hit, () => { if (roam.on && !roam.talking) roam.tap(hit); }); }
       else if (typeof hit === 'string') roam.tap(hit);
       // (#338) where you can walk anywhere, a tap on the ground no longer walks you there (it moved the walker when you
@@ -740,7 +755,7 @@ async function boot(shore, districts, lessons) {
   const signs = new Map(), _gp = new THREE.Vector3(), _gd = new THREE.Vector3(), _gf = new THREE.Vector3(), _gs = new THREE.Vector3();
   function signable(id, sc) {
     const kind = id.split(':')[0];
-    return kind !== 'crab' && kind !== 'float' && kind !== 'hen';   // (#351) never anything you're looking for in an errand
+    return kind !== 'crab' && kind !== 'float' && kind !== 'hen' && kind !== 'curio';   // (#351) never anything you're looking for in an errand (#455: nor a curio)
   }
   const MOTES = 7;
   function updateSigns(dt, t) {
@@ -821,7 +836,7 @@ async function boot(shore, districts, lessons) {
     if (k.i >= top) { if (roam.on) k.done = true; return; }
     k.was = mid; k.i++;
   }
-  function tick(now) {
+  function tick(now, once) {
     const rawGap = now - last, dt = Math.max(0, Math.min(rawGap / 1000, 0.05)); last = now; elapsed += dt;   // never negative: the first frame's time can come in just before the start
     const t = elapsed * (reduced ? 0.35 : 1);
     runTweens(now); sharpTick(rawGap);
@@ -856,18 +871,21 @@ async function boot(shore, districts, lessons) {
     // the quay's labels also stay below the navigation buttons when phones put them at the top (they fill most of the width there)
     { const navTop = navUp && w <= 640 ? navR.bottom : 0;
       placeTags(quay.tags, quay.camera, (tg) => inGrove && lessonScene === quay && tg.on && !tweens.length, w, h, inGrove ? Math.max($('groveTop').getBoundingClientRect().bottom, navTop) + 8 : 8, avoid);
-      placeTags(hill.tags, hill.camera, (tg) => inGrove && lessonScene === hill && tg.on && !tweens.length, w, h, inGrove ? Math.max($('groveTop').getBoundingClientRect().bottom, navTop) + 8 : 8, avoid); }
+      placeTags(hill.tags, hill.camera, (tg) => inGrove && lessonScene === hill && tg.on && !tweens.length, w, h, inGrove ? Math.max($('groveTop').getBoundingClientRect().bottom, navTop) + 8 : 8, avoid);
+      if (green) placeTags(green.tags, green.camera, (tg) => inGrove && lessonScene === green && tg.on && !tweens.length, w, h, inGrove ? Math.max($('groveTop').getBoundingClientRect().bottom, navTop) + 8 : 8, avoid); }
     nav.setHeading(inGrove && lessonScene.walking ? lessonScene.heading : W.controls.getAzimuthalAngle());
     sound.setMood(light.key, (inGrove && lessonScene === grove) || inHut ? 'grove' : inGrove && lessonScene === hill ? 'hill' : 'town');
     if (first) { first = false; window.loading?.(100); $('loader').classList.add('gone'); }
-    requestAnimationFrame(tick);
+    if (!once) requestAnimationFrame(tick);
   }
+  // for checking only (?frames in the address): draw frames by hand, when the page is in a background tab that draws none
+  if (new URLSearchParams(location.search).has('frames')) window.__frames = (n = 1, ms = 50) => { for (let i = 0; i < n; i++) tick(last + ms, true); };
 
   await breath(97);
   light.start(); sound.start();
   // a direct link to the mangroves (#mangroves) skips the opening
   // shortcuts into a district's lesson or home work once that district is open
-  const SHORTCUTS = { '#mangroves': ['shore', enterGrove], '#hut': ['shore', () => enterQuiz('shore', true)], '#quay': ['harbour', () => enterLesson('harbour')], '#loft': ['harbour', () => enterQuiz('harbour', true)], '#hill': ['mill', () => enterLesson('mill')], '#windmill': ['mill', () => enterQuiz('mill', true)] };
+  const SHORTCUTS = { '#mangroves': ['shore', enterGrove], '#hut': ['shore', () => enterQuiz('shore', true)], '#quay': ['harbour', () => enterLesson('harbour')], '#loft': ['harbour', () => enterQuiz('harbour', true)], '#hill': ['mill', () => enterLesson('mill')], '#windmill': ['mill', () => enterQuiz('mill', true)], '#commons': ['commons', () => enterLesson('commons')] };
   const sc = SHORTCUTS[location.hash];
   if (sc && (sc[0] === 'shore' || isOpenId(sc[0]))) {
     setMode('town'); resize(); town.controls.update(); opening.finishDescent();

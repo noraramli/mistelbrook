@@ -9,13 +9,16 @@
       "copyFailed": "The address is {url}."
     },
     "mapTitle": "Map of Mistelbrook",
-  "walkTip": {
-    "about": "#357: shown once, the first time someone walks about in any place. Approved by the owner (23 November 2026).",
-    "title": "Walking about",
-    "touch": "Hold a finger on the ground to walk there. Use two fingers to look around. Or use the arrow buttons.",
-    "mouse": "Use the arrow keys or the arrow buttons to walk and turn. Drag to look around."
-  },
-  "mapTip": { "title": "The map", "text": "Open it to travel between the places in Mistelbrook." },
+    "walkTip": {
+      "about": "#357: shown once, the first time someone walks about in any place. Approved by the owner (23 November 2026).",
+      "title": "Walking about",
+      "touch": "Hold a finger on the ground to walk there. Use two fingers to look around. Or use the arrow buttons.",
+      "mouse": "Use the arrow keys or the arrow buttons to walk and turn. Drag to look around."
+    },
+    "mapTip": {
+      "title": "The map",
+      "text": "Open it to travel between the places in Mistelbrook."
+    },
     "inMist": "in the mist",
     "lifting": "the mist is lifting",
     "lifted": "the mist has lifted",
@@ -37,7 +40,18 @@
       "close": "Close",
       "notYet": "not yet",
       "inMist": "in the mist",
-      "earned": "A new wax seal for your notebook: {name}."
+      "earned": "A new wax seal for your notebook: {name}.",
+      "curios": {
+        "about": "#455: the Curios page in the notebook. Claude's drafts, approved by the owner as they stand (#462, 7 December 2026).",
+        "title": "Curios",
+        "button": "Curios",
+        "intro": "Little things you've found while walking about. Each place hides a few, somewhere different each visit.",
+        "none": "Nothing yet. Keep your eyes open when you walk about.",
+        "kept": "It goes in your notebook, with your Curios.",
+        "found": "You found a curio: {name}.",
+        "notYet": "not found yet",
+        "who": "Something small"
+      }
     },
     "welcome": {
       "first": "It begins with one district: the Shore.",
@@ -134,6 +148,10 @@
     "frog": "A frog rides the waterwheel all the way round, then hops off.",
     "donkey": "The donkey sits down and refuses to budge, then plods on.",
     "vane": "The weathervane cockerel spins and points every which way.",
-    "suncat": "A cat follows a patch of sunshine across the grass."
+    "suncat": "A cat follows a patch of sunshine across the grass.",
+    "goat": "The goat nudges the pound's gate open, trots over to nibble the Hayward's flowers, then trots back in.",
+    "geese": "The geese march along the brook in a line, heads high, then turn round and march back.",
+    "sticks": "Two children drop sticks off the Crossing and race them down the brook. One stick wins!",
+    "squirrel": "A red squirrel scampers up the oak and shakes its leaves, then sits on the grass nibbling an acorn."
   }
 }

@@ -7,7 +7,7 @@
 // All the words come from the lesson file's `roam` section; the scene supplies the spots (scene.roamSpots).
 import { $, typeText, stopType } from './helpers.js';
 
-export function createRoam({ announce, reducedMotion, isFinished, isNight, choices, clearChoices, onBegin, portraitOf, errands, curios = null }) {
+export function createRoam({ announce, reducedMotion, isFinished, isNight, isGolden = () => false, choices, clearChoices, onBegin, portraitOf, errands, curios = null }) {
   let lesson = null, scene = null, R = null, on = false, talking = null, typing = null, finishLine = null;
   const chatIdx = {};            // which conversation each character starts next, for this visit
   let cur = null;                // the conversation under way: its lines, and which one is showing
@@ -62,9 +62,11 @@ export function createRoam({ announce, reducedMotion, isFinished, isNight, choic
     const part = thanked && thanked.done && thanked.done.length ? 'done' : done && L.after && L.after.length ? 'after' : 'before';
     const day = (part === 'done' ? thanked.done : L[part]) || [];
     const night = isNight() && L.night && L.night.length;
+    // (#487) someone whose work changes at golden hour (the hill's neighbour taking her washing in) can have 'golden' lines
+    const golden = !night && isGolden() && part === 'before' && L.golden && L.golden.length;
     // (#457) each conversation remembers which it is, so a line can set something moving (the kite climbs as the girl
     // says it will): the character's `moves` list names the part, the conversation and the line, counted from 1
-    const chats = (night ? L.night : day).map((c, n) => Object.assign(Array.isArray(c) ? [...c] : [c], { part: night ? 'night' : part, n: n + 1 }));
+    const chats = (night ? L.night : golden ? L.golden : day).map((c, n) => Object.assign(Array.isArray(c) ? [...c] : [c], { part: night ? 'night' : golden ? 'golden' : part, n: n + 1 }));
     // an errand not yet taken on is asked for at the end of whichever conversation they're having (stage 5: nothing is
     // marked, they ask when you talk to them)
     if (er && errands.state(er) === 'new') { if (!chats.length) chats.push([]); chats.forEach((c) => c.push(er.ask)); }

@@ -142,7 +142,7 @@ async function boot(shore, districts, lessons) {
   await breath(88);
   const loft = createLoft({ renderer, host, getMode });
   await breath(89);
-  const hill = createHill({ renderer, host, getMode, mkTag, lesson: lessons.mill, icons, getKey: () => (light && light.key) || 'morning' });
+  const hill = createHill({ renderer, host, getMode, mkTag, lesson: lessons.mill, icons, say: announce, getKey: () => (light && light.key) || 'morning' });
   await breath(94);
   const windmillRoom = createWindmillRoom({ renderer, host, getMode });
   const green = lessons.commons ? createCommonsLesson({ renderer, host, getMode, mkTag, lesson: lessons.commons, icons }) : null;
@@ -269,7 +269,7 @@ async function boot(shore, districts, lessons) {
   const CL = districts.labels.book.curios;
   const curios = { labels: CL, found: (place) => progress.curiosOf(place), picture: (id) => icons['curio_' + id] || null,
     add(place, id) { const c = (PLACES[place] && PLACES[place].curios && PLACES[place].curios.finds.find((f) => f.id === id)) || null; progress.findCurio(place, id); keepsakes.refresh(); if (c) announce(CL.found.replace('{name}', c.name)); } };
-  const roam = createRoam({ errands, mkTag, announce, reducedMotion: reduced, isFinished: (id) => progress.isFinished(id), isNight: () => light.key === 'night', curios,
+  const roam = createRoam({ errands, mkTag, announce, reducedMotion: reduced, isFinished: (id) => progress.isFinished(id), isNight: () => light.key === 'night', isGolden: () => light.key === 'golden', curios,
     choices: tour.choices, clearChoices: tour.clearChoices, portraitOf: (id) => (id === 'keeper' ? PORTRAIT[here.id || 'shore'] : id === 'child' ? icons.portraitChild || null : (({ harbour: 'q', shore: 'g' })[here.id || 'shore'] && icons.portraits[({ harbour: 'q', shore: 'g' })[here.id || 'shore'] + id]) || icons.portraits[id] || null),   // (#463) each place's own people first (#465: the mangroves' too)
     onBegin: () => { tour.start(progress.isFinished(here.id || 'shore')); requestAnimationFrame(() => $('next').focus({ preventScroll: true })); } });
   // (#366) the first pictures of a place take a moment to prepare (longer on an iPad). The mist waits for them, so it
@@ -701,7 +701,7 @@ async function boot(shore, districts, lessons) {
       if (!tapped) return;
       const hit = pickRoam(e);
       // where you can walk anywhere, tapping a person (or a loose hen, or a float) walks you up to them first, then you talk (#332, #341)
-      const person = typeof hit === 'string' && (!hit.includes(':') || hit.startsWith('hen:') || hit.startsWith('float:') || hit.startsWith('curio:')) && hit !== 'hen' && lessonScene.approach && lessonScene.walking;
+      const person = typeof hit === 'string' && (!hit.includes(':') || hit.startsWith('hen:') || hit.startsWith('float:') || hit.startsWith('curio:') || hit.startsWith('hive:')) && hit !== 'hen' && lessonScene.approach && lessonScene.walking;
       if (person && roam.talking !== hit) { if (roam.talking) roam.close(); lessonScene.approach(hit, () => { if (roam.on && !roam.talking) roam.tap(hit); }); }
       else if (typeof hit === 'string') roam.tap(hit);
       // (#338) where you can walk anywhere, a tap on the ground no longer walks you there (it moved the walker when you

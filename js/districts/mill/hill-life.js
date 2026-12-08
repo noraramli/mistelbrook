@@ -11,20 +11,27 @@
 // All of it only while walking about; it fades with the walking world as the lesson begins. Reduced motion slows it.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { part, bake, reduced, smooth, lerp, mulberry32, vcMat, points } from '../../core/helpers.js';
+import { part, bake, reduced, smooth, lerp, mulberry32, vcMat, points, mistTex, mixHex } from '../../core/helpers.js';
 import { makePerson } from '../../core/characters.js';
 
 // the washer (#469), in the eye-level style (#266): a blush blouse, a slate-lilac skirt with a white apron, a sea-green
 // headscarf over a bun, deep brown skin; both hands raised to the line
 export const HILL_LOOKS = {
-  washer: { top: 0xe8a7b4, skirt: 0x7d8aa8, apron: 0xf4f0e6, stockings: 0xd9cbb8, boots: 0x5e4634, hat: 'headscarf', hatCol: 0x9cc4b8, hairStyle: 'bun', hair: 0x3b2a20, skin: 0xa86e4e, hold: 'peg' }
+  washer: { top: 0xe8a7b4, skirt: 0x7d8aa8, apron: 0xf4f0e6, stockings: 0xd9cbb8, boots: 0x5e4634, hat: 'headscarf', hatCol: 0x9cc4b8, hairStyle: 'bun', hair: 0x3b2a20, skin: 0xa86e4e, hold: 'peg' },
+  // (#483) the beekeeper: a cream smock with a mustard scarf, sage trousers, a wide cream hat with its dark veil rolled up
+  // round the crown, long dark hair, warm brown skin, and her smoker
+  beekeeper: { top: 0xf2ecdc, legs: 0x7f9c86, boots: 0x5e4634, scarf: 0xe8c27a, hat: 'beehat', hatCol: 0xefe3c4, hairStyle: 'long', hair: 0x2a1f1a, skin: 0x9a6446, hold: 'smoker' },
+  // (#483) the hedge mender: a rust waistcoat over a cream shirt, cord trousers, a tweed cap, a ginger beard, leather
+  // gloves and his billhook
+  hedgemender: { top: 0xefe3cf, vest: 0x9a5a3c, legs: 0x6b5a48, boots: 0x4a3a2e, hat: 'cap', hatCol: 0x5a5048, beard: 0xa8643a, hair: 0xa8643a, skin: 0xe8c4a0, gloves: 0x8a6a4e, hold: 'billhook' }
 };
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const angTo = (a, b, k) => a + wrap(b - a) * k;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export function createHillLife({ world, shapes, ground, LANE, FRONT, BACK, X0, X1, PH, POND_Y, walking, me, camera, getKey, getWind, isClear = () => true }) {
+export function createHillLife({ world, shapes, ground, LANE, FRONT, BACK, X0, X1, PH, POND_Y, walking, me, camera, getKey, getWind, isClear = () => true,
+  getTod = () => 'morning', say = () => {}, OWL = [0, 0, 0] }) {
   const g = new THREE.Group(); world.add(g);
   const mats = [];
   const mat = () => { const m = vcMat.clone(); mats.push(m); return m; };
@@ -101,27 +108,71 @@ export function createHillLife({ world, shapes, ground, LANE, FRONT, BACK, X0, X
   // the piece of washing in her hands, between them
   const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.03), new THREE.MeshLambertMaterial({ color: CLOTH[2] })); mats.push(cloth.material);
   cloth.position.set(0, 0.19, 0.33); if (washer.arms) washer.arms.add(cloth); cloth.visible = false;
-  const W = { out: true, x: SLOTS[2], yaw: Math.PI, phase: 0, next: 2, env: 0, holdT: 0, talk: null, arms: 1.5, lean: 0 };
+  const W = { out: true, down: false, downWait: 0, x: SLOTS[2], yaw: Math.PI, phase: 0, next: 2, env: 0, holdT: 0, talk: null, arms: 1.5, lean: 0 };
   shapes.push({ kind: 'b', x: (SLOTS[0] + SLOTS[5]) / 2, z: WZ, hx: (SLOTS[5] - SLOTS[0]) / 2 + 0.3, hz: 0.3, y0: -20, y1: ground(-4.3, WZ) + 1.3, cam: true, person: true, get off() { return !W.out; } });
   const _wp = new THREE.Vector3();
   function setWasher(on) { W.out = on; washer.g.visible = on; basketG.visible = on; garments.forEach((o) => { o.q.visible = on && o.shown > 0; }); }
   // pre: how many pieces are already up (two if she's been at it a while, none if she has only just come out)
   function resetWashing(pre = 2) {
     garments.forEach((o, i) => { o.shown = i < pre ? 1 : 0; o.k = o.shown; o.q.scale.setScalar(Math.max(0.001, o.k)); o.q.visible = W.out && o.shown > 0; });
-    Object.assign(W, { x: SLOTS[pre], yaw: Math.PI, phase: 0, next: pre, env: 0, holdT: 0, arms: 1.5, lean: 0 }); cloth.visible = false;
+    Object.assign(W, { x: SLOTS[Math.min(pre, SLOTS.length - 1)], down: false, downWait: pre >= SLOTS.length ? 4 : 0, yaw: Math.PI, phase: 0, next: pre, env: 0, holdT: 0, arms: 1.5, lean: 0 }); cloth.visible = false;
   }
   // One piece at a time (about 7 s): turn to the basket, bend and pick it up, turn back to the line, reach up and peg
   // it, lower the arms, then step along to the next place on the line (waiting if you're standing there).
   function stepWasher(t, dt, w) {
-    // (#471) no washing until the rain has passed or the morning mist has cleared; then she starts on an empty line
-    const want = getKey() !== 'night' && isClear();
-    if (want !== W.out && W.talk !== 'washer' && !seen(_wp.set(-4.3, ground(-4.3, LZ) + 0.8, LZ + 0.2))) { setWasher(want); if (want) resetWashing(0); }
+    // (#471) no washing until the rain has passed or the morning mist has cleared; then she starts on an empty line.
+    // (#487) at golden hour she takes it all in: piece by piece back into the basket, then in she goes (only while
+    // unseen); arriving at golden hour, the line is still full and she starts a few seconds later.
+    const key = tod(), golden = key === 'golden';
+    // (she finishes the piece in her hands first, then steps back to the last one up)
+    if (golden && !W.down && W.out && (W.phase === 0 || W.next >= SLOTS.length)) {
+      W.down = true; cloth.visible = false;
+      const up = garments.filter((o) => o.shown).length;
+      if (W.next >= SLOTS.length) { W.next = SLOTS.length - 1; W.phase = 0; W.downWait = Math.max(W.downWait, 3); }
+      else { W.next = up; W.phase = 5.0; }
+    }
+    if (!golden && W.down && !W.out) W.down = false;
+    const allIn = W.down && W.next < 0;
+    // back to day again (the light picker) once it's all in: she starts pegging it out again
+    if (key === 'morning' && allIn && W.out) { W.down = false; W.next = 0; W.phase = 0; }
+    const want = key === 'morning' ? isClear() : golden ? W.out && !allIn : false;
+    if (want !== W.out && W.talk !== 'washer' && !seen(_wp.set(-4.3, ground(-4.3, LZ) + 0.8, LZ + 0.2))) { setWasher(want); if (want) { W.down = false; resetWashing(0); } }
     if (!W.out) return;
     if (W.holdT > 0) W.holdT -= dt;
     const talk = W.talk === 'washer' || W.holdT > 0;
     W.env = clamp(W.env + (talk ? 1 : -1) * dt * sp() / 1.2, 0, 1);
     let yawT = Math.PI, armsT = 1.5, leanT = 0, wait = false;
-    if (W.next < SLOTS.length) {
+    if (W.down) {
+      // taking it in, from the last piece back to the first: reach up and unpeg it, turn to the basket, bend and lay
+      // it in, straighten, then step back along to the next piece (waiting if you're standing just there)
+      if (W.downWait > 0) { if (!talk) W.downWait -= dt * sp(); }
+      else if (W.next >= 0) {
+        const p = W.phase, toBasket = Math.atan2(BASKET[0] - W.x, BASKET[1] - WZ);
+        if (p < 1.2) { yawT = Math.PI; armsT = 0; }
+        else if (p < 2.0) { yawT = Math.PI; armsT = 1.5; }
+        else if (p < 3.0) { yawT = toBasket; armsT = 1.5; }
+        else if (p < 4.2) { yawT = toBasket; armsT = 2.0; leanT = 0.38; }
+        else if (p < 5.0) { yawT = toBasket; armsT = 1.5; }
+        else {
+          yawT = Math.PI;
+          const nx = SLOTS[Math.max(0, W.next - 1)];
+          if (w && W.next > 0 && Math.hypot(w.x - nx, w.z - WZ) < 0.75) wait = true;
+        }
+        if (p >= 1.2 && p < 4.2) cloth.material.color.setHex(CLOTH[W.next]);
+        if (!talk && !wait) {
+          const before = W.phase; W.phase += dt * sp();
+          if (before < 1.2 && W.phase >= 1.2) { garments[W.next].shown = 0; cloth.visible = true; }
+          if (before < 4.2 && W.phase >= 4.2) cloth.visible = false;
+          if (W.phase >= 5.0 && W.next > 0) { const f = smooth(clamp((W.phase - 5.0) / 1.0, 0, 1)); W.x = lerp(SLOTS[W.next], SLOTS[W.next - 1], f); }
+          if (W.phase >= 6.0) { W.phase = 0; W.next--; }
+        }
+      } else if (w) {
+        // all in: she stands by her full basket and glances your way if you're near, until she can slip indoors unseen
+        const d = Math.hypot(w.x - W.x, w.z - WZ);
+        yawT = Math.atan2(BASKET[0] - W.x, BASKET[1] - WZ);
+        if (d < 3) yawT = angTo(yawT, Math.atan2(w.x - W.x, w.z - WZ), 0.55 * smooth((3 - d) / 1.2));
+      }
+    } else if (W.next < SLOTS.length) {
       const p = W.phase, toBasket = Math.atan2(BASKET[0] - W.x, BASKET[1] - WZ);
       if (p < 1.0) yawT = toBasket;
       else if (p < 2.2) { yawT = toBasket; armsT = 2.0; leanT = 0.38; }
@@ -135,11 +186,11 @@ export function createHillLife({ world, shapes, ground, LANE, FRONT, BACK, X0, X
         if (w && Math.hypot(w.x - nx, w.z - WZ) < 0.75 && W.next + 1 < SLOTS.length) wait = true;
       }
       if (p >= 2.2 && p < 5.2) cloth.material.color.setHex(CLOTH[W.next]);
-      if (!talk && !wait) {
+      if (!talk && !wait && !(golden && W.phase === 0)) {
         const before = W.phase; W.phase += dt * sp();
         if (before < 5.2 && W.phase >= 5.2) { garments[W.next].shown = 1; cloth.visible = false; }
         if (W.phase >= 6.0 && W.next + 1 < SLOTS.length) { const f = smooth(clamp((W.phase - 6.0) / 1.0, 0, 1)); W.x = lerp(SLOTS[W.next], SLOTS[W.next + 1], f); }
-        if (W.phase >= 7.0) { W.phase = 0; W.next++; }
+        if (W.phase >= 7.0) { W.phase = 0; W.next++; if (W.next >= SLOTS.length) W.x = SLOTS[SLOTS.length - 1]; }
       }
     } else if (w) {
       // all pegged out: she stands back to look at it, and glances your way if you're near
@@ -152,7 +203,7 @@ export function createHillLife({ world, shapes, ground, LANE, FRONT, BACK, X0, X
     W.yaw += clamp(wrap(goal - W.yaw), -dt * 2.0 * sp(), dt * 2.0 * sp());
     W.arms += clamp(lerp(armsT, 1.5, e) - W.arms, -dt * 2.4 * sp(), dt * 2.4 * sp());
     W.lean += clamp(leanT * (1 - e) - W.lean, -dt * 0.9 * sp(), dt * 0.9 * sp());
-    washer.g.position.set(W.x, ground(W.x, WZ) + (W.phase > 6.0 && W.phase < 7.0 ? Math.abs(Math.sin((W.phase - 6.0) * Math.PI * 2)) * 0.02 : 0), WZ);
+    washer.g.position.set(W.x, ground(W.x, WZ) + (!W.down && W.phase > 6.0 && W.phase < 7.0 ? Math.abs(Math.sin((W.phase - 6.0) * Math.PI * 2)) * 0.02 : 0), WZ);
     washer.g.rotation.y = W.yaw;
     if (washer.arms) washer.arms.rotation.x = W.arms;
     washer.body.rotation.x = W.lean;
@@ -390,13 +441,296 @@ export function createHillLife({ world, shapes, ground, LANE, FRONT, BACK, X0, X
     });
   }
 
+  // =====================================================================================================================
+  // (#483) the second batch, the owner's picks (#482): the day's rhythm (at night an owl on
+  // the windmill, and a fox in the far field), a beekeeper with two hives and her bees, and a
+  // hedge mender by the gate. (The hens, the children and the miller belong to the hill itself: see hill.js.)
+  // =====================================================================================================================
+  const tod = () => getTod();                       // 'morning' (by day), 'golden' or 'night'
+  const _sv = new THREE.Vector3();
+  // seen: in view and not far off (people only come and go where you can't see them)
+  const seenXZ = (x, z, y = 0.8) => { _sv.set(x, ground(x, z) + y, z); return seen(_sv) && camera.position.distanceTo(_sv) < 40; };
+  const legOf = (pts) => { const P = pts.map(([x, z]) => new THREE.Vector2(x, z)), cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + P[i].distanceTo(P[i - 1])); return { P, cum, L: cum[cum.length - 1] }; };
+  const pointAt = (leg, s) => { const { P, cum } = leg; s = clamp(s, 0, leg.L); let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const k = (s - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1); return P[i - 1].clone().lerp(P[i], k); };
+  // someone made like the hill's other people (#266), each with their own materials so they fade with the walking world
+  const person = (look) => { const p = makePerson(look, PH); g.add(p.g); p.g.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); mats.push(o.material); o.castShadow = true; } }); return p; };
+  const solidPerson = (get, r = 0.28, feet = true) => {
+    if (feet) shapes.push({ kind: 'c', body: true, get x() { return get().x; }, get z() { return get().z; }, r, y0: -20, get y1() { return get().y + 1.1; }, get off() { return !get().on; } });
+    shapes.push({ kind: 'c', get x() { return get().x; }, get z() { return get().z; }, r: r + 0.18, y0: -20, get y1() { return get().y + 1.3; }, cam: true, person: true, get off() { return !get().on; } });
+  };
+  let heldId = null, heldT = 0, talkId = null;
+  const heldNow = (id) => talkId === id || (heldId === id && heldT > 0);
+
+  // (#486) the hill's lamplighter was taken out: in the lesson the hill's lamps run on the windmill's power, so at golden
+  // hour the miller lights them with a lever by the windmill's door instead (hill.js). The quay keeps its lamplighter.
+  // ---------- (#483) an owl on the windmill at night ----------
+  // It sits on the end of a beam of the windmill's stage, on the side towards the furnace house, well below the sails'
+  // sweep and behind it; its head follows you, it blinks now and then, and shuffles when you come close.
+  const owl = new THREE.Group(); owl.position.set(...OWL); g.add(owl);
+  const owlBody = new THREE.Group(); owl.add(owlBody); const owlHead = new THREE.Group(); owlHead.position.y = 0.15; owlBody.add(owlHead);
+  { const om = mat();
+    bake([part(new THREE.SphereGeometry(0.085, 8, 6), 0x8a6a4e, { y: 0.075, sy: 1.2, n: 0.15, ns: 10 }), part(new THREE.SphereGeometry(0.06, 7, 5), 0xd9c39a, { y: 0.07, z: 0.045, sy: 1.2, sz: 0.6, n: 0.2, ns: 12 }),
+      ...[-1, 1].map((sd) => part(new THREE.BoxGeometry(0.02, 0.012, 0.03), 0xc9a454, { x: sd * 0.03, y: 0.004, z: 0.04 }))], owlBody, { mat: om, cast: false });
+    bake([part(new THREE.SphereGeometry(0.07, 8, 6), 0x8a6a4e, { sy: 0.9, n: 0.15, ns: 10 }), part(new THREE.CylinderGeometry(0.055, 0.055, 0.01, 10), 0xe8dcc0, { z: 0.058, rx: Math.PI / 2, sx: 1.25 }),
+      ...[-1, 1].map((sd) => part(new THREE.ConeGeometry(0.018, 0.05, 4), 0x6b5240, { x: sd * 0.045, y: 0.065, rz: -sd * 0.3 })),
+      part(new THREE.ConeGeometry(0.01, 0.025, 4), 0xc9a454, { y: -0.01, z: 0.07, rx: Math.PI / 2 + 0.4 })], owlHead, { mat: om, cast: false }); }
+  const owlEyes = new THREE.Group(); owlHead.add(owlEyes);
+  bake([...[-1, 1].map((sd) => part(new THREE.SphereGeometry(0.016, 6, 5), 0xf5d36b, { x: sd * 0.025, y: 0.008, z: 0.062 })), ...[-1, 1].map((sd) => part(new THREE.SphereGeometry(0.009, 5, 4), 0x1d1a18, { x: sd * 0.025, y: 0.008, z: 0.075 }))], owlEyes, { mat: mat(), cast: false });
+  owl.visible = false;
+  const O = { yaw: 0, blink: 0, next: 3, hop: -1, near: false, spin: -1 };
+  function stepOwl(t, dt, w) {
+    const want = tod() === 'night';
+    if (want !== owl.visible && !seen(_sv.copy(owl.position)) && Math.hypot(w.x - owl.position.x, w.z - owl.position.z) > 2.2) { owl.visible = want; O.spin = -1; }
+    if (!owl.visible) return;
+    const dx = w.x - owl.position.x, dz = w.z - owl.position.z, d = Math.hypot(dx, dz), s = sp();
+    if (O.spin >= 0) {   // tapped: its head turns almost right round one way, then back the other, and it blinks slowly
+      O.spin += dt * s; const k = clamp(O.spin / 2.4, 0, 1);
+      owlHead.rotation.y = O.yaw + Math.sin(k * Math.PI) * 2.3;
+      owlEyes.scale.y = k > 0.42 && k < 0.58 ? 0.1 : 1;
+      if (k >= 1) O.spin = -1;
+      return;
+    }
+    const goal = d < 9 ? clamp(wrap(Math.atan2(dx, dz)), -2.2, 2.2) : 0;
+    O.yaw = angTo(O.yaw, goal, Math.min(1, dt * 1.6 * s)); owlHead.rotation.y = O.yaw;
+    if ((O.next -= dt) <= 0) { O.blink = 0.18; O.next = 2.5 + rng() * 4; }
+    O.blink = Math.max(0, O.blink - dt); owlEyes.scale.y = O.blink > 0 ? 0.1 : 1;
+    if (d < 2.4 && !O.near) { O.near = true; O.hop = 0; } else if (d > 3.2) O.near = false;
+    if (O.hop >= 0) { O.hop += dt * s; const k = O.hop / 0.9; owlBody.position.y = reduced ? 0 : Math.abs(Math.sin(k * Math.PI * 2)) * 0.03; owlHead.rotation.z = Math.sin(k * Math.PI * 2) * 0.35; if (k >= 1) { O.hop = -1; owlBody.position.y = 0; owlHead.rotation.z = 0; } }
+  }
+
+  // (#489) the hedgehog that snuffled along the front hedge at night was taken out at the owner's request
+
+  // ---------- (#483) a fox trotting past the far field at night ----------
+  // Beyond the front hedge, along z 11.6 (1.4 from the tree at (-6, 13), 2.4 from the one at (16, 14)), from the stone
+  // edge on the left out past the hill's right-hand end, or back. It appears and goes only where you can't see, now and
+  // then stops to look your way, and trots on.
+  const FZ = 11.6, FX0 = -10.8, FX1 = 34;
+  // (#485) with two cubs tumbling along behind her (her wish): the same fox, made smaller, rounder-headed and shorter-legged
+  function makeFox(sc, cub) {
+    const root = new THREE.Group(); g.add(root); root.visible = false;
+    const body = new THREE.Group(); body.scale.setScalar(sc); root.add(body);
+    const head = new THREE.Group(); head.position.set(0.2, 0.25, 0); body.add(head);
+    const tail = new THREE.Group(); tail.position.set(-0.19, 0.2, 0); body.add(tail);
+    const legs = [], fm = mat(), RUST = cub ? 0xcf7848 : 0xc4683a, DARK = 0x3b2f2a, CREAM = 0xf2e6d4;
+    bake([part(new THREE.CapsuleGeometry(0.075, cub ? 0.16 : 0.24, 3, 8), RUST, { y: 0.2, rz: Math.PI / 2, sz: 0.85, n: 0.12, ns: 8 }), part(new THREE.SphereGeometry(0.06, 6, 5), CREAM, { x: 0.13, y: 0.18, sy: 0.9, sz: 0.8 })], body, { mat: fm });
+    bake([part(new THREE.SphereGeometry(cub ? 0.085 : 0.07, 7, 5), RUST, { sx: 1.05, n: 0.1 }), part(new THREE.ConeGeometry(0.042, cub ? 0.08 : 0.11, 6), RUST, { x: cub ? 0.08 : 0.09, y: -0.015, rz: -Math.PI / 2 }), part(new THREE.SphereGeometry(0.035, 5, 4), CREAM, { x: 0.06, y: -0.035, sx: 1.4, sy: 0.6 }),
+      part(new THREE.SphereGeometry(0.012, 4, 3), DARK, { x: cub ? 0.12 : 0.145, y: -0.012 }), ...[-1, 1].map((sd) => part(new THREE.ConeGeometry(cub ? 0.034 : 0.028, cub ? 0.08 : 0.07, 4), RUST, { x: -0.01, y: cub ? 0.08 : 0.07, z: sd * 0.042, rx: sd * 0.25 })),
+      ...[-1, 1].map((sd) => part(new THREE.SphereGeometry(cub ? 0.014 : 0.01, 4, 3), DARK, { x: 0.06, y: 0.02, z: sd * 0.035 }))], head, { mat: fm });
+    bake([part(new THREE.CapsuleGeometry(0.045, cub ? 0.12 : 0.2, 3, 7), RUST, { x: -0.12, y: -0.04, rz: Math.PI / 2 + 0.5, n: 0.12 }), part(new THREE.SphereGeometry(0.04, 6, 5), CREAM, { x: cub ? -0.2 : -0.25, y: cub ? -0.08 : -0.11, sx: 1.2 })], tail, { mat: fm });
+    const lx = cub ? 0.1 : 0.13, ll = cub ? 0.13 : 0.17;
+    [[lx, -0.045], [lx, 0.045], [-lx, -0.045], [-lx, 0.045]].forEach(([x, z]) => { const l = new THREE.Group(); l.position.set(x, 0.17, z); body.add(l); bake([part(new THREE.BoxGeometry(0.03, ll, 0.03), DARK, { y: -ll / 2 })], l, { mat: fm }); legs.push(l); });
+    return { root, body, head, tail, legs, cub, sc };
+  }
+  const VIXEN = makeFox(1, false), fox = VIXEN.root, foxBody = VIXEN.body, foxHead = VIXEN.head, foxTail = VIXEN.tail, foxLegs = VIXEN.legs;
+  // the cubs: 0.55 her size, trotting about 0.6 and 1.05 behind her, a little to either side, bouncing more
+  const CUBS = [makeFox(0.55, true), makeFox(0.55, true)].map((c, i) => ({ ...c, lag: i ? 1.05 : 0.6, dz: i ? -0.13 : 0.12, x: FX0, ph: i * 2, look: 0 }));
+  fox.visible = false;
+  const Fx = { st: 'away', x: FX0, dir: 1, wait: 9, look: 0, looked: false, ph: 0, said: false };
+  function stepFox(t, dt, w) {
+    const night = tod() === 'night';
+    if (Fx.st === 'away') {
+      if (!night) return;
+      if ((Fx.wait -= dt) > 0) return;
+      // set off from whichever end nobody can see
+      const dir = rng() < 0.5 ? 1 : -1, x0 = dir > 0 ? FX0 : FX1;
+      if (seenXZ(x0, FZ, 0.2)) { const x1 = dir > 0 ? FX1 : FX0; if (seenXZ(x1, FZ, 0.2)) { Fx.wait = 2; return; } Fx.dir = -dir; Fx.x = x1; } else { Fx.dir = dir; Fx.x = x0; }
+      Fx.st = 'trot'; Fx.looked = false; fox.visible = true; CUBS.forEach((c) => { c.x = Fx.x - Fx.dir * c.lag; });
+    }
+    if (Fx.st === 'look') {   // stopped to look at you, tail swaying
+      Fx.look -= dt;
+      const want = clamp(wrap(Math.atan2(-(w.z - FZ), w.x - Fx.x) - fox.rotation.y), -1.2, 1.2);
+      foxHead.rotation.y = angTo(foxHead.rotation.y, want, Math.min(1, dt * 3));
+      foxTail.rotation.y = Math.sin(t * 2.2) * 0.25; foxLegs.forEach((l) => { l.rotation.z = 0; });
+      if (Fx.look <= 0) Fx.st = 'trot';
+    } else if (Fx.st === 'trot') {
+      const v = 1.5 * sp(); Fx.x += Fx.dir * v * dt; Fx.ph += v * dt * 9;
+      foxHead.rotation.y = angTo(foxHead.rotation.y, 0, Math.min(1, dt * 3));
+      foxLegs.forEach((l, i) => { l.rotation.z = Math.sin(Fx.ph + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.55; });
+      foxBody.position.y = reduced ? 0 : Math.abs(Math.sin(Fx.ph)) * 0.018; foxTail.rotation.y = Math.sin(Fx.ph * 0.5) * 0.12;
+      // once a crossing, where it passes nearest you and you can see it, it stops to look your way
+      if (!Fx.looked && Math.abs(Fx.x - w.x) < 1.5 && seenXZ(Fx.x, FZ, 0.2)) {
+        Fx.looked = true; Fx.st = 'look'; Fx.look = 2.6;
+        if (!Fx.said) { Fx.said = true; say('fox'); }
+      }
+      // gone at the far end once nobody can see it (if you're watching, it trots on a little further)
+      const tailX = Fx.x - Fx.dir * 1.1, end = Fx.dir > 0 ? tailX > FX1 : tailX < FX0;   // (#485) once the last cub is past the end too
+      if (end && ((!seenXZ(Fx.x, FZ, 0.2) && !seenXZ(tailX, FZ, 0.2)) || Math.abs(tailX - (Fx.dir > 0 ? FX1 : FX0)) > 14)) { Fx.st = 'away'; fox.visible = false; Fx.wait = 25 + rng() * 30; }
+    }
+    fox.rotation.y = Fx.dir > 0 ? 0 : Math.PI;
+    fox.position.set(Fx.x, ground(Fx.x, FZ), FZ);
+    // the cubs keep up behind her: closing in while she stops to look (and looking too), dropping back as she trots on
+    for (const c of CUBS) {
+      c.root.visible = fox.visible;
+      if (!fox.visible) { c.x = Fx.x; continue; }
+      const lag = Fx.st === 'look' ? c.lag * 0.6 : c.lag, want = Fx.x - Fx.dir * lag, dx = want - c.x;
+      const v = clamp(dx * 3, -2.1, 2.1) * sp(); c.x += v * dt; c.ph += Math.abs(v) * dt * 13;
+      const moving = Math.abs(v) > 0.15;
+      c.legs.forEach((l, i) => { l.rotation.z = moving ? Math.sin(c.ph + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.6 : 0; });
+      c.body.position.y = moving && !reduced ? Math.abs(Math.sin(c.ph)) * 0.03 : 0;
+      const lookAt = Fx.st === 'look' ? clamp(wrap(Math.atan2(-(w.z - FZ), w.x - c.x) - fox.rotation.y), -1.2, 1.2) : 0;
+      c.head.rotation.y = angTo(c.head.rotation.y, lookAt, Math.min(1, dt * 4)); c.tail.rotation.y = Math.sin(t * 3 + c.ph * 0.3) * 0.2;
+      c.root.rotation.y = fox.rotation.y; c.root.position.set(c.x, ground(c.x, FZ + c.dz) - 0.04 * c.sc, FZ + c.dz);   // (its shorter legs reach the ground)
+    }
+  }
+
+  // ---------- (#483) the beekeeper, her two hives and her bees, in the cottage's front garden ----------
+  // The hives stand on the grass across the path from the cottage, to the left of the washing line, their entrances
+  // facing the path: 2.0 from the lamp at (-6.6, 2.0), 1.1 from the hen's way to her hiding place in the field, 2.4 from
+  // the tree at (-8.4, 6.2). The beekeeper stands between them (0.37 from each), puffing her smoker at one hive, then
+  // the other, and watching her bees. Out by day and at golden hour, and only once any rain or morning mist has cleared;
+  // her bees too (#482). The hives stay out (and are solid) at night.
+  const HIVES = [[-8.95, 3.6, 0xefe6cf, 0x9d8ab8], [-7.75, 3.6, 0xe8b7ae, 0x8fb5a3]], BK = [-8.35, 3.9];
+  const hives = HIVES.map(([x, z, box, roof], i) => {
+    const q = new THREE.Group(); q.position.set(x, ground(x, z), z); g.add(q);
+    const P = [part(new THREE.BoxGeometry(0.36, 0.16, 0.36), 0x6b5240, { y: 0.08, n: 0.1 }), part(new THREE.BoxGeometry(0.44, 0.24, 0.44), box, { y: 0.28, n: 0.06 }), part(new THREE.BoxGeometry(0.445, 0.012, 0.445), mixHex(box, 0x6b5240, 0.25), { y: 0.405 }),
+      part(new THREE.BoxGeometry(0.44, 0.16, 0.44), box, { y: 0.49, n: 0.06 }), part(new THREE.BoxGeometry(0.52, 0.06, 0.52), roof, { y: 0.6, n: 0.1 }), part(new THREE.BoxGeometry(0.42, 0.04, 0.42), roof, { y: 0.65, n: 0.1 }),
+      part(new THREE.BoxGeometry(0.2, 0.025, 0.012), 0x2a2420, { y: 0.185, z: -0.222 }), part(new THREE.BoxGeometry(0.26, 0.014, 0.08), 0x8a6a4e, { y: 0.168, z: -0.25 })];
+    bake(P, q, { mat: mat(), cast: true });
+    shapes.push({ kind: 'b', x, z, hx: 0.24, hz: 0.25, y0: -20, y1: ground(x, z) + 0.68 });
+    placed.push([x, z, 0.5]);
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 0.55), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.35; hit.userData.roam = 'hive:' + i; q.add(hit);
+    return { q, hit, x, z, door: new THREE.Vector3(x, ground(x, z) + 0.2, z - 0.27) };
+  });
+  const bk = person(HILL_LOOKS.beekeeper);
+  const B = { on: false, x: BK[0], z: BK[1], y: ground(...BK), yaw: Math.PI, at: 0, phase: 0, lean: 0, env: 0 };
+  bk.g.position.set(B.x, B.y, B.z); bk.g.rotation.y = B.yaw; bk.g.visible = false;
+  solidPerson(() => B);
+  // puffs of smoke from her smoker
+  const puffs = Array.from({ length: 6 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, color: 0xe9e6dc, transparent: true, opacity: 0, depthWrite: false })); s.visible = false; g.add(s); mats.push(s.material); return { s, life: 0, v: new THREE.Vector3() }; });
+  let puffNext = 0;
+  const _sp = new THREE.Vector3();
+  function puff() { const p = puffs[puffNext]; puffNext = (puffNext + 1) % puffs.length; bk.body.localToWorld(_sp.set(0.2, 0.84, 0.38)); p.s.position.copy(_sp); p.life = 1.6; p.s.visible = true;
+    bk.g.getWorldDirection(p.v); p.v.multiplyScalar(0.18).setY(0.12); }
+  // one hive, then the other: turn to it, lean in and puff twice, straighten and watch; now and then look out at the path
+  const BK_YAW = [-Math.PI / 2, Math.PI / 2];
+  function stepBeekeeper(t, dt, w) {
+    const want = tod() !== 'night' && isClear();
+    if (want !== B.on && talkId !== 'beekeeper' && !seenXZ(B.x, B.z) && Math.hypot(w.x - B.x, w.z - B.z) > 2.2) { B.on = want; bk.g.visible = want; B.phase = 0; }
+    puffs.forEach((p) => { if (p.life <= 0) return; p.life -= dt; const k = 1 - p.life / 1.6; p.s.position.addScaledVector(p.v, dt * sp()); p.s.scale.setScalar(0.08 + k * 0.32); p.s.material.opacity = Math.sin(Math.min(1, k * 1.4) * Math.PI) * 0.5; if (p.life <= 0) p.s.visible = false; });
+    if (!B.on) return;
+    const talk = heldNow('beekeeper');
+    B.env = clamp(B.env + (talk ? 1 : -1) * dt * sp() / 1.0, 0, 1);
+    let yawT = BK_YAW[B.at], leanT = 0;
+    if (!talk) {
+      const before = B.phase; B.phase += dt * sp();
+      const p = B.phase;
+      if (p >= 1.2 && p < 3.6) { leanT = 0.16; if ((before < 1.6 && p >= 1.6) || (before < 2.6 && p >= 2.6)) puff(); }
+      if (p >= 6.5 && p < 9.5) yawT = Math.PI;            // looks out over the path, at her bees on the flowers
+      if (p >= 10.5) { B.phase = 0; B.at = 1 - B.at; }
+    }
+    const toYou = Math.atan2(w.x - B.x, w.z - B.z), e = smooth(B.env);
+    B.yaw += clamp(wrap(angTo(yawT, toYou, e) - B.yaw), -dt * 2.0 * sp(), dt * 2.0 * sp());
+    B.lean += clamp(leanT * (1 - e) - B.lean, -dt * 0.8 * sp(), dt * 0.8 * sp());
+    bk.g.rotation.y = B.yaw; bk.body.rotation.x = B.lean;
+  }
+  // the bees: little round yellow bodies with a dark band and pale wings, out to the flowers near the hives and back
+  const BEES = 14;
+  const beeGeo = mergeGeometries([part(new THREE.SphereGeometry(0.018, 6, 4), 0xf2c14e, { sx: 1.45 }), part(new THREE.CylinderGeometry(0.0185, 0.0185, 0.008, 8), 0x2a2420, { rz: Math.PI / 2 }),
+    part(new THREE.BoxGeometry(0.022, 0.003, 0.05), 0xf4f8fa, { y: 0.014, x: -0.004 })], false);
+  const beeMesh = new THREE.InstancedMesh(beeGeo, mat(), BEES); beeMesh.frustumCulled = false; beeMesh.castShadow = false; g.add(beeMesh);
+  const near = flowers.filter((f) => Math.hypot(f.x - BK[0], f.z - BK[1]) < 6.5);
+  // a bee's way is clear if it passes nothing tall but the hives (it flies low, over the grass)
+  const clearFly = (ax, az, bx, bz) => { for (let u = 0.08; u < 0.95; u += 0.06) { const x = lerp(ax, bx, u), z = lerp(az, bz, u); if (shapes.some((s) => !s.off && !s.cam && !s.body && s.y1 !== undefined && !(s.kind === 'b' && hives.some((h) => h.x === s.x && h.z === s.z)) && shapeDist(s, x, z) < 0.3)) return false; } return true; };
+  const beeFlowers = hives.map((h) => near.filter((f) => clearFly(h.door.x, h.door.z, f.x, f.z)));
+  const bees = Array.from({ length: BEES }, (_, i) => ({ hive: i % 2, st: 'in', t: 0, dur: 1, wait: 1 + rng() * 8, from: new THREE.Vector3(), to: new THREE.Vector3(), f: null, ph: rng() * 6.28, pos: new THREE.Vector3(0, -99, 0), yaw: 0 }));
+  const flowerTop = (f, v) => v.set(f.x, f.y + f.h + 0.07, f.z);
+  function beeFly(b, to) { b.from.copy(b.pos); b.to.copy(to); b.t = 0; b.dur = b.from.distanceTo(b.to) / 0.45 + 0.6; }
+  const _bq = new THREE.Vector3(), _bm = new THREE.Matrix4(), _bqt = new THREE.Quaternion(), _bs = new THREE.Vector3(1, 1, 1), _be = new THREE.Euler();
+  function stepBees(t, dt) {
+    const open = tod() !== 'night' && isClear();
+    bees.forEach((b, i) => {
+      const h = hives[b.hive], fl = beeFlowers[b.hive];
+      if (b.st === 'in') {
+        if (open && fl.length && (b.wait -= dt) <= 0) { b.pos.copy(h.door); b.f = fl[Math.floor(rng() * fl.length)]; beeFly(b, flowerTop(b.f, _bq)); b.st = 'out'; }
+      } else if (b.st === 'hover') {
+        b.t -= dt; const a = t * 2.2 + b.ph;
+        flowerTop(b.f, b.pos).add(_bq.set(Math.cos(a) * 0.05, Math.sin(t * 3 + b.ph) * 0.02, Math.sin(a) * 0.05));
+        b.yaw = -a;
+        if (b.t <= 0 || !open) {
+          // on to another flower close by, or home
+          const next = open && rng() < 0.55 ? fl.filter((f) => f !== b.f && Math.hypot(f.x - b.f.x, f.z - b.f.z) < 2.2 && clearFly(b.f.x, b.f.z, f.x, f.z)) : [];
+          if (next.length) { b.f = next[Math.floor(rng() * next.length)]; beeFly(b, flowerTop(b.f, _bq)); b.st = 'out'; } else { beeFly(b, h.door); b.st = 'home'; }
+        }
+      } else {
+        b.t += dt * sp(); const u = clamp(b.t / b.dur, 0, 1), e = smooth(u);
+        const dx = b.to.x - b.from.x, dz = b.to.z - b.from.z, Lq = Math.hypot(dx, dz) || 1, side = Math.sin(u * Math.PI * 3 + b.ph) * 0.14 * Math.sin(u * Math.PI);
+        b.pos.set(lerp(b.from.x, b.to.x, e) - dz / Lq * side, lerp(b.from.y, b.to.y, e) + Math.sin(u * Math.PI) * 0.35 + Math.sin(t * 9 + b.ph) * 0.012, lerp(b.from.z, b.to.z, e) + dx / Lq * side);
+        b.yaw = -Math.atan2(dz, dx);
+        if (u >= 1) { if (b.st === 'home') { b.st = 'in'; b.wait = 2 + rng() * 7; } else { b.st = 'hover'; b.t = 2 + rng() * 3; } }
+      }
+      const show = b.st !== 'in';
+      _bm.compose(show ? b.pos : _bq.set(0, -99, 0), _bqt.setFromEuler(_be.set(0, b.yaw, 0)), _bs.setScalar(show ? 1 : 0.001));
+      beeMesh.setMatrixAt(i, _bm);
+    });
+    beeMesh.instanceMatrix.needsUpdate = true;
+  }
+  // tapping a hive: a few more bees hum out (by day)
+  function hiveSurprise(i) {
+    if (tod() === 'night' || !isClear()) return false;     // the bees are in for the night (or out of the rain): nothing to say
+    let n = 0; bees.forEach((b) => { if (b.hive === i && b.st === 'in' && n < 4) { b.wait = 0.2 + n * 0.35; n++; } });
+    return n > 0;
+  }
+
+  // ---------- (#483) the hedge mender, at work on the hedge by the gate ----------
+  // He stands inside the field just to the front of the gate (z 4.95 or 5.65 along the right-hand hedge, 0.55 in front of
+  // it), chopping at the hedge with his billhook, now and then stepping along to the next stretch (and waiting if you're
+  // standing there). A heap of cut branches lies beside him and two new stakes stand in the hedge. He stands clear of
+  // the gate and 0.57 from the curio's spot by the gate. By day and at golden hour, once any
+  // rain or mist has cleared (her rule, #471), like the beekeeper.
+  const HM = [[13.05, 4.95], [13.05, 5.65]], HEAP = [13.0, 6.4];
+  // (#485) the heap is his day's work: it goes when he goes home (he clears up after himself), and is back when he's out
+  const heapG = new THREE.Group(); g.add(heapG); heapG.visible = false;
+  { const [hx, hz] = HEAP, hy = ground(hx, hz), Pb = [], Ph = [];
+    for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 0.06 + (i % 3) * 0.05; Ph.push(part(new THREE.CylinderGeometry(0.012, 0.016, 0.6 - (i % 3) * 0.1, 4), 0x7a5a40, { x: hx + Math.cos(a) * r, y: hy + 0.05 + (i % 4) * 0.035, z: hz + Math.sin(a) * r, rz: Math.PI / 2, ry: a * 1.3, n: 0.1 })); }
+    for (let i = 0; i < 6; i++) { const a = i * 1.1; Ph.push(part(new THREE.DodecahedronGeometry(0.07, 0), [0x6e9e55, 0x7aa65c, 0x648f4c][i % 3], { x: hx + Math.cos(a) * 0.17, y: hy + 0.09, z: hz + Math.sin(a) * 0.14, sy: 0.6, n: 0.12 })); }
+    // two fresh hazel stakes in the hedge, where he has been laying it
+    [4.65, 5.95].forEach((z) => Pb.push(part(new THREE.CylinderGeometry(0.018, 0.022, 0.95, 5), 0x9a7a58, { x: 13.62, y: ground(13.62, z) + 0.42, z, n: 0.1 })));
+    bake(Pb, g, { mat: mat(), cast: true }); bake(Ph, heapG, { mat: mat(), cast: true });
+    shapes.push({ kind: 'c', x: hx, z: hz, r: 0.3, y0: -20, y1: hy + 0.3, get off() { return !heapG.visible; } }); placed.push([hx, hz, 0.5]); }
+  const hm = person(HILL_LOOKS.hedgemender);
+  const Hm = { on: false, at: 0, x: HM[0][0], z: HM[0][1], y: ground(...HM[0]), yaw: Math.PI / 2, phase: 0, arms: 0.5, lean: 0, env: 0, step: -1 };
+  hm.g.position.set(Hm.x, Hm.y, Hm.z); hm.g.rotation.y = Hm.yaw; hm.g.visible = false;
+  solidPerson(() => Hm);
+  function stepMender(t, dt, w) {
+    const want = tod() !== 'night' && isClear();
+    if (want !== Hm.on && talkId !== 'hedgemender' && !seenXZ(Hm.x, Hm.z) && !seenXZ(HEAP[0], HEAP[1], 0.15) && Math.hypot(w.x - Hm.x, w.z - Hm.z) > 2.2 && Math.hypot(w.x - HEAP[0], w.z - HEAP[1]) > 1.2) { Hm.on = want; hm.g.visible = want; heapG.visible = want; Hm.phase = 0; }
+    if (!Hm.on) return;
+    const talk = heldNow('hedgemender');
+    Hm.env = clamp(Hm.env + (talk ? 1 : -1) * dt * sp() / 1.0, 0, 1);
+    let armsT = 0.5, leanT = 0;
+    if (!talk) {
+      Hm.phase += dt * sp(); const p = Hm.phase;
+      // four slow strokes at the hedge (about a second each), a pause to look at his work, then along to the next stretch
+      if (p < 4.4) { const k = (p % 1.1) / 1.1; armsT = k < 0.55 ? lerp(0.1, -0.55, smooth(k / 0.55)) : lerp(-0.55, 0.2, smooth((k - 0.55) / 0.45)); leanT = 0.12 + (k > 0.55 ? 0.06 : 0); }
+      else if (p < 7.0) armsT = 0.5;
+      else if (Hm.step < 0) {
+        const to = HM[1 - Hm.at];
+        if (Math.hypot(w.x - to[0], w.z - to[1]) < 0.75) Hm.phase = 6.9;   // you're standing there: he waits
+        else Hm.step = 0;
+      }
+      if (Hm.step >= 0) {
+        Hm.step += dt * sp() / 1.4; const k = smooth(clamp(Hm.step, 0, 1)), a = HM[Hm.at], b = HM[1 - Hm.at];
+        Hm.x = lerp(a[0], b[0], k); Hm.z = lerp(a[1], b[1], k); Hm.y = ground(Hm.x, Hm.z) + (reduced ? 0 : Math.abs(Math.sin(k * Math.PI * 3)) * 0.02);
+        if (Hm.step >= 1) { Hm.step = -1; Hm.at = 1 - Hm.at; Hm.phase = 0; }
+      }
+    }
+    const toYou = Math.atan2(w.x - Hm.x, w.z - Hm.z), e = smooth(Hm.env);
+    Hm.yaw += clamp(wrap(angTo(Math.PI / 2, toYou, e) - Hm.yaw), -dt * 2.0 * sp(), dt * 2.0 * sp());
+    Hm.arms += clamp(lerp(armsT, 0.7, e) - Hm.arms, -dt * 3.0 * sp(), dt * 3.0 * sp());
+    Hm.lean += clamp(leanT * (1 - e) - Hm.lean, -dt * 0.8 * sp(), dt * 0.8 * sp());
+    hm.g.position.set(Hm.x, Hm.y, Hm.z); hm.g.rotation.y = Hm.yaw; if (hm.arms) hm.arms.rotation.x = Hm.arms; hm.body.rotation.x = Hm.lean;
+  }
+  let w0 = null;
+
   // ---------- each frame ----------
-  let last = null, speed = 0;
+  let last = null, speed = 0, henSaidT = 0;
   function update(t, dt, night) {
     const w = walking() ? me() : null;
     if (w && last) { const v = Math.hypot(w.x - last.x, w.z - last.z) / Math.max(dt, 1e-3); speed += (v - speed) * Math.min(1, dt * 6); }
     last = w ? { x: w.x, z: w.z } : null;
     if (!w) return;
+    w0 = w;
+    if (heldT > 0) heldT -= dt;
     stepFlowers(t, dt, w, night);
     stepButterflies(t, dt, w, night);
     stepHoppers(t, dt, w);
@@ -404,9 +738,26 @@ export function createHillLife({ world, shapes, ground, LANE, FRONT, BACK, X0, X
     stepSheep(t, dt, w);
     stepFrogs(t, dt, w, speed);
     stepWasher(t, dt, w);
+    stepOwl(t, dt, w);
+    stepFox(t, dt, w);
+    stepBeekeeper(t, dt, w);
+    stepBees(t, dt);
+    stepMender(t, dt, w);
+  }
+  // (#483) on arriving, everyone is where the time of day has them, straight away (nobody is watching yet)
+  function startRhythm() {
+    const key = tod(), out = key !== 'night' && isClear();
+    owl.visible = key === 'night'; O.spin = -1; O.yaw = 0;
+    Fx.st = 'away'; fox.visible = false; Fx.wait = 8 + rng() * 8; Fx.said = false;
+    B.on = out; bk.g.visible = out; B.phase = 0; B.at = 0; B.env = 0; B.lean = 0; B.yaw = BK_YAW[0]; bk.g.rotation.y = B.yaw;
+    puffs.forEach((p) => { p.life = 0; p.s.visible = false; });
+    bees.forEach((b) => { b.st = 'in'; b.wait = rng() * (out ? 4 : 8); });
+    Hm.on = out; hm.g.visible = out; heapG.visible = out; Hm.phase = 0; Hm.step = -1; Hm.at = 0; Hm.x = HM[0][0]; Hm.z = HM[0][1]; Hm.y = ground(Hm.x, Hm.z); Hm.env = 0; Hm.yaw = Math.PI / 2;
+    hm.g.position.set(Hm.x, Hm.y, Hm.z); hm.g.rotation.y = Hm.yaw;
+    heldId = null; heldT = 0; talkId = null;
   }
   function start() {
-    const out = getKey() !== 'night' && isClear(); setWasher(out); resetWashing();
+    const out = tod() !== 'night' && isClear(); setWasher(out); resetWashing(tod() === 'golden' ? SLOTS.length : 2);
     flowers.forEach((f) => { f.open = 0; f.away = 99; });
     hoppers.forEach((h) => { h.x = h.hx; h.z = h.hz; h.st = 'sit'; });
     clocks.forEach((c) => { c.k = 1; });
@@ -415,24 +766,45 @@ export function createHillLife({ world, shapes, ground, LANE, FRONT, BACK, X0, X
     butterflies.forEach((b) => { b.st = 'rest'; b.to = null; });
     seedS.forEach((s) => { s.life = 0; });
     last = null; speed = 0; W.talk = null; W.holdT = 0;
+    startRhythm();
   }
   function fade(transparent, opacity) {
     mats.forEach((m) => { if (m.userData.tr0 === undefined) { m.userData.tr0 = m.transparent; m.userData.op0 = m.opacity; }
       const tr = transparent || m.userData.tr0; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = m.userData.op0 * opacity; });
   }
   // for checking: how many of each found room, and the washer's line and spots against everything solid
+  // (#483) and the new routes and places: the fox's
+  // run, the beekeeper's spot, the hives, the hedge mender's two spots and his heap, and the bees' flowers
   function check() {
-    const solid = shapes.filter((s) => !s.cam && s.y1 !== undefined && !s.off && s.kind !== 's');
-    const worst = (pts, r) => +Math.min(...pts.map(([x, z]) => Math.min(...solid.map((s) => shapeDist(s, x, z))) - r)).toFixed(2);
+    const solid = shapes.filter((s) => !s.cam && s.y1 !== undefined && !s.off && s.kind !== 's' && !s.body);
+    const wetToo = shapes.filter((s) => !s.cam && !s.off && !s.body && !(s.kind === 's' && s.y1 !== undefined));
+    const worst = (pts, r, list = solid) => +Math.min(...pts.map(([x, z]) => Math.min(...list.map((s) => shapeDist(s, x, z))) - r)).toFixed(2);
+    const along = (leg, r, list = wetToo) => { let best = { d: 9 }; for (let s0 = 0; s0 <= leg.L; s0 += 0.05) { const p = pointAt(leg, s0); list.forEach((sh) => { const d = shapeDist(sh, p.x, p.y) - r; if (d < best.d) best = { d: +d.toFixed(3), at: [+p.x.toFixed(2), +p.y.toFixed(2)], what: [sh.kind, +(sh.x ?? sh.ax).toFixed(2), +(sh.z ?? sh.az).toFixed(2)] }; }); } return best; };
+    const notHive = (list) => list.filter((s) => !(s.kind === 'b' && hives.some((h) => h.x === s.x && h.z === s.z)));
     return { flowers: F, butterflies: butterflies.length, restSpots: restAt.length, hoppers: hoppers.length, clocks: clocks.length, frogs: frogs.length, sheep: sheep.length,
-      washerClear: worst(SLOTS.map((x) => [x, WZ]), 0.28), basketClear: worst([BASKET], 0.2) };
+      washerClear: worst(SLOTS.map((x) => [x, WZ]), 0.28), basketClear: worst([BASKET], 0.2),
+      fox: along(legOf([[FX0, FZ], [FX1, FZ]]), 0.25),
+      beekeeper: worst([BK], 0.26, notHive(solid)), beekeeperToHives: +Math.min(...hives.map((h) => Math.max(Math.abs(BK[0] - h.x) - 0.24, Math.abs(BK[1] - h.z) - 0.25))).toFixed(2),
+      hives: worst(HIVES.map(([x, z]) => [x, z]), 0.34, notHive(solid)), mender: worst(HM, 0.28), heap: worst([HEAP], 0.3, solid.filter((s) => !(s.kind === 'c' && s.x === HEAP[0] && s.z === HEAP[1]))),
+      beeFlowers: beeFlowers.map((f) => f.length) };
   }
   return {
     update, start, fade, check, washer, garments, flowers, butterflies, hoppers, clocks, frogs, sheep, speed: () => speed,
-    movers: () => (W.out ? [{ x: W.x, z: WZ, r: 0.28 }] : []),
-    talkers: [{ id: 'washer', g: washer.g }],
-    present: (id) => (id === 'washer' ? W.out : true),
-    hold(id) { if (id === 'washer') W.holdT = 10; },
-    talk(id) { W.talk = id || null; if (!id) W.holdT = 0; }
+    // (#483) for checking and the scene: the new people and animals
+    owl, fox, Fx, cubs: CUBS, bees, hives, beekeeper: bk, B, mender: hm, Hm,
+    movers: () => [...(W.out ? [{ x: W.x, z: WZ, r: 0.28 }] : [])],
+    talkers: [{ id: 'washer', g: washer.g }, { id: 'beekeeper', g: bk.g }, { id: 'hedgemender', g: hm.g }],
+    // the animals you can tap (the owl) and the hives
+    spots: { owl }, hiveHits: hives.map((h) => h.hit),
+    present: (id) => (id === 'washer' ? W.out : id === 'beekeeper' ? B.on : id === 'hedgemender' ? Hm.on : id === 'owl' ? owl.visible : /^hive/.test(id) ? tod() !== 'night' && isClear() : true),   // (the hives are listed only while the bees are out)
+    hold(id) { if (id === 'washer') W.holdT = 10; else if (id) { heldId = id; heldT = 10; } },
+    talk(id) { W.talk = id || null; if (!id) W.holdT = 0; talkId = id || null; if (!id) heldT = 0; },
+    // a tap on an animal or a hive plays its little surprise
+    surprise(id) {
+      const [kind, n] = id.split(':');
+      if (kind === 'owl' && owl.visible) { O.spin = 0; return true; }
+      if (kind === 'hive') return hiveSurprise(+(n || 0));
+      return false;
+    }
   };
 }

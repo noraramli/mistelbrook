@@ -305,8 +305,8 @@ export function makeCrab(col = 0xd9643f, s = 1) {
 // built like the keepers and the child, with a face (eyes, brows, a nose, rosy cheeks and a calm mouth), arms, hands,
 // legs and boots. The town keeps its little villagers, seen from high above. Not used in the game until the owner has
 // chosen the looks. o: top, top2 (trim), legs, skirt, boots, hair, hairStyle ('short', 'bun', 'plait', 'long', 'bald'),
-// beard, hat ('cap', 'peaked', 'beanie', 'souwester', 'headscarf', 'sunhat'), hatCol, apron, coat (long coat colour), vest, belt, tools ('birding'),
-// stripes, scarf, buttons, hold ('basket', 'rod', 'papers', 'binoculars', 'peg', 'none'), skin, height (1 = as tall as the Netmender).
+// beard, hat ('cap', 'peaked', 'beanie', 'souwester', 'headscarf', 'sunhat', 'beehat'), hatCol, apron, coat (long coat colour), vest, belt, tools ('birding'),
+// stripes, scarf, buttons, hold ('basket', 'rod', 'papers', 'binoculars', 'peg', 'smoker', 'billhook', 'none'), gloves, skin, height (1 = as tall as the Netmender).
 export function makePerson(o = {}, scale = 1) {
   const g = new THREE.Group(); const body = new THREE.Group(); g.add(body);
   const P = [], A = [], SKIN = o.skin || 0xe2b892, H = o.height || 1;
@@ -390,8 +390,25 @@ export function makePerson(o = {}, scale = 1) {
     // the shoulders like the birdwatcher's (`arms`), down to the basket, and back up to the line
     [-1, 1].forEach((sd) => { A.push(limb([sd * 0.21, SH - 0.03, 0], [sd * 0.25, 0.98, 0.16], 0.058, sleeve)); A.push(limb([sd * 0.25, 0.98, 0.16], [sd * 0.1, 1.15, 0.29], 0.05, sleeve));
       A.push(part(new THREE.SphereGeometry(0.05, 6, 5), SKIN, { x: sd * 0.1, y: 1.16, z: 0.3 })); });
+  } else if (o.hold === 'billhook') {
+    // (#483) the hill's hedge mender: both gloved hands forward at chest height, a billhook in the right. The arms are one
+    // piece that swings from the shoulders (`arms`), so each stroke chops down at the hedge
+    [-1, 1].forEach((sd) => { A.push(limb([sd * 0.21, SH - 0.03, 0], [sd * 0.24, 0.78, 0.14], 0.058, sleeve)); A.push(limb([sd * 0.24, 0.78, 0.14], [sd * 0.11, 0.8, 0.32], 0.05, sleeve));
+      A.push(part(new THREE.SphereGeometry(0.052, 6, 5), o.gloves || SKIN, { x: sd * 0.1, y: 0.8, z: 0.35 })); });
+    // the billhook: a short wooden handle, a broad blade and its hooked tip, pointing up and forward
+    A.push(rod([0.1, 0.74, 0.35], [0.1, 0.92, 0.39], 0.017, 0x8c6b4b));
+    A.push(part(new THREE.BoxGeometry(0.014, 0.17, 0.065), 0xa3a8ab, { x: 0.1, y: 1.0, z: 0.42, rx: 0.2, n: 0.04 }));
+    A.push(part(new THREE.BoxGeometry(0.014, 0.035, 0.06), 0xa3a8ab, { x: 0.1, y: 1.08, z: 0.47, rx: 1.0, n: 0.04 }));
   } else { P.push(limb([-0.21, SH - 0.03, 0], [-0.25, 0.68, 0.03], 0.058, sleeve)); P.push(limb([-0.25, 0.68, 0.03], [-0.25, 0.5, 0.06], 0.05, sleeve)); hand(-0.25, 0.46, 0.07); }
-  if (o.hold === 'binoculars' || o.hold === 'peg') { /* both arms are drawn above */ } else if (o.hold === 'basket' || o.hold === 'loaves') {
+  if (o.hold === 'binoculars' || o.hold === 'peg' || o.hold === 'billhook') { /* both arms are drawn above */ } else if (o.hold === 'smoker') {
+    // (#483) the hill's beekeeper: a bee smoker held in front in the right hand, a little tin can with a spout and leather
+    // bellows behind it; the scene puffs smoke from its spout (0.2, 0.83, 0.37)
+    P.push(limb([0.21, SH - 0.03, 0], [0.27, 0.7, 0.08], 0.058, sleeve)); P.push(limb([0.27, 0.7, 0.08], [0.2, 0.66, 0.22], 0.05, sleeve)); hand(0.2, 0.65, 0.25);
+    P.push(part(new THREE.CylinderGeometry(0.048, 0.048, 0.14, 8), 0xb9b4a8, { x: 0.2, y: 0.67, z: 0.33, n: 0.05 }));
+    P.push(part(new THREE.ConeGeometry(0.048, 0.06, 8), 0xa9a49a, { x: 0.2, y: 0.77, z: 0.33 }));
+    P.push(part(new THREE.CylinderGeometry(0.011, 0.015, 0.06, 6), 0xa9a49a, { x: 0.2, y: 0.81, z: 0.35, rx: 0.5 }));
+    P.push(part(new THREE.BoxGeometry(0.05, 0.1, 0.05), 0x8a6a4e, { x: 0.2, y: 0.66, z: 0.25, n: 0.1 }));
+  } else if (o.hold === 'basket' || o.hold === 'loaves') {
     P.push(limb([0.21, SH - 0.03, 0], [0.27, 0.7, 0.06], 0.058, sleeve)); P.push(limb([0.27, 0.7, 0.06], [0.24, 0.62, 0.2], 0.05, sleeve)); hand(0.23, 0.6, 0.23);
     P.push(part(new THREE.CylinderGeometry(0.13, 0.1, 0.14, 9), 0xb08a5e, { x: 0.27, y: 0.46, z: 0.22, n: 0.22, ns: 9 }));
     P.push(part(new THREE.TorusGeometry(0.11, 0.012, 4, 10, Math.PI), 0x9a7650, { x: 0.27, y: 0.53, z: 0.22, ry: Math.PI / 2 }));
@@ -463,6 +480,9 @@ export function makePerson(o = {}, scale = 1) {
   if (o.hat === 'souwester') { P.push(part(new THREE.SphereGeometry(0.17, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), hc, { y: HY + 0.04, n: 0.08 })); P.push(part(new THREE.CylinderGeometry(0.21, 0.26, 0.03, 14), hc, { y: HY + 0.04, z: -0.03, rx: 0.18 })); }
   if (o.hat === 'headscarf') { P.push(part(new THREE.SphereGeometry(0.165, 10, 6, 0, Math.PI * 2, 0, Math.PI / 1.9), hc, { y: HY + 0.012, z: -0.01, rx: -0.2, n: 0.12 })); P.push(part(new THREE.ConeGeometry(0.06, 0.1, 5), hc, { y: HY - 0.02, z: -0.16, rx: -1.3 })); }
   if (o.hat === 'sunhat') { const hm = new THREE.Matrix4().makeRotationX(-0.12).setPosition(0, HY + 0.11, -0.01); P.push(part(new THREE.CylinderGeometry(0.3, 0.31, 0.025, 16), 0xd8b66a, { n: 0.15, m: hm })); P.push(part(new THREE.CylinderGeometry(0.13, 0.15, 0.12, 12), 0xc9a454, { y: 0.06, m: hm })); P.push(part(new THREE.CylinderGeometry(0.152, 0.152, 0.03, 12), hc, { y: 0.02, m: hm })); }
+  // (#483) the beekeeper's wide hat, its dark veil rolled up round the crown so the face shows
+  if (o.hat === 'beehat') { P.push(part(new THREE.CylinderGeometry(0.28, 0.29, 0.022, 16), hc, { y: HY + 0.1, n: 0.1 })); P.push(part(new THREE.CylinderGeometry(0.135, 0.155, 0.13, 12), hc, { y: HY + 0.17, n: 0.1 }));
+    P.push(part(new THREE.TorusGeometry(0.158, 0.026, 4, 14), 0x4a4a48, { y: HY + 0.13, rx: Math.PI / 2, n: 0.06 })); }
   // a child: the same figure, smaller (o.height), with a larger head so they read as a child, not a small grown-up
   if (o.child) {
     const m = new THREE.Matrix4().makeTranslation(0, HY + 0.035, 0).multiply(new THREE.Matrix4().makeScale(1.25, 1.25, 1.25)).multiply(new THREE.Matrix4().makeTranslation(0, -HY, 0));

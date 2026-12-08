@@ -24,7 +24,8 @@ export const MILL_LOOKS = {
   child2: { child: true, height: 0.62, top: 0x7f6c9e, stripes: 0xefe3cf, legs: 0x5a4636, hat: 'beanie', hatCol: 0xc46f63, hair: 0x2a1f1a, skin: 0xc98f6c }   // the warm brown of sketch A's second child (#287)
 };
 // the four who can be talked to, for their portraits (the furnace-keeper's portrait shows him with his shovel)
-export const MILL_TALKERS = { furnacekeeper: { ...MILL_LOOKS.furnacekeeper, hold: 'shovel' }, watermiller: MILL_LOOKS.watermiller, miller: MILL_LOOKS.miller, children: MILL_LOOKS.children, washer: HILL_LOOKS.washer };
+export const MILL_TALKERS = { furnacekeeper: { ...MILL_LOOKS.furnacekeeper, hold: 'shovel' }, watermiller: MILL_LOOKS.watermiller, miller: MILL_LOOKS.miller, children: MILL_LOOKS.children, washer: HILL_LOOKS.washer,
+  beekeeper: HILL_LOOKS.beekeeper, hedgemender: HILL_LOOKS.hedgemender };   // (#483)
 import { STONE, WOOD, DARKWOOD, PLANK, ROPE, windmill as buildWindmill, watermill as buildWatermill, sunCottage, furnaceHouse, fuelHeap, tree, ribbon } from './parts.js';
 
 // the hill's profile along x: a flat summit, a long slope on the left and a steeper one on the right
@@ -32,6 +33,7 @@ const SUM0 = -1.7, SUM1 = 3.5, LF = 6.5, RF = 4.6, FOOT = 0.4, PEAK = 3.4;
 const X0 = -12, X1 = 11.6, FRONT = 2.2, BACK = -2.2, BOTTOM = -6;
 const TOPP = [-1.5, 1.1, 2.4], BOTP = [8.2, 10.4, -0.5];          // the ponds: x from, x to, floor
 const LANE = 1.4, DECK = PEAK + 0.05;                               // the path along the front, and the footbridge over the top pond
+const LAMP_XS = [-6.6, -2.9, 4.4, 7.4];                              // the lamps along the path, at its front edge (z 2.0)
 const base = (x) => {
   const d = x < SUM0 ? (SUM0 - x) / LF : x > SUM1 ? (x - SUM1) / RF : 0;
   return FOOT + (PEAK - FOOT) * (d < 1 ? 0.5 + 0.5 * Math.cos(Math.PI * d) : 0);
@@ -69,7 +71,7 @@ const onBend = (x, z) => {
 const walkGround = (x, z) => plainGround(x, z) + onBend(x, z);
 const plainGround = (x, z) => (inPond(x, [TOPP[0] - 0.27, TOPP[1] + 0.27]) && Math.abs(z - LANE) < 0.47 ? DECK : z > FRONT ? frontY(x, z) : z < BACK ? backY(x, z) : base(x));
 
-export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {}, getKey: lightKey = () => 'morning' }) {
+export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {}, getKey: lightKey = () => 'morning', say = () => {} }) {
   const C = lesson.controls, Lw = lesson.labels;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xd3e6df, 45, 130);
@@ -172,8 +174,8 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
   // ---------- lamps along the path, at its front edge ----------
   // each lamp has its own glass, so stop 3's job can light them one at a time; a soft halo shows a lamp lit by a job
   // even in daylight (#298)
-  const lamps = [], lampHeads = [], lampHalos = [];
-  [-6.6, -2.9, 4.4, 7.4].forEach((x) => {
+  const lamps = [], lampHeads = [], lampHalos = [], eveV = [0, 0, 0, 0];
+  LAMP_XS.forEach((x) => {
     const y = base(x), z = 2.0;
     P.push(part(new THREE.CylinderGeometry(0.04, 0.06, 1.2, 6), 0x4c5a55, { x, y: y + 0.6, z }), part(new THREE.ConeGeometry(0.13, 0.12, 6), 0x4c5a55, { x, y: y + 1.32, z }));
     const hm = new THREE.MeshBasicMaterial({ color: 0xffd27a }); lampHeads.push(hm);
@@ -790,10 +792,13 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
       if (S.jobLamps) { S.jobLampV[i] += (S.jobLamps[i] - S.jobLampV[i]) * k(2); v = S.jobLampV[i]; } else S.jobLampV[i] = 0;
       // (#366) lit by the visitor's own doing (a catch, the pond's water, the furnace), a lamp shines unmistakably, even by
       // day: a bright head, a wide warm halo and more light on the path, swelling gently as it comes on
+      // (#483, #486) at golden hour while walking about, each lamp shines once it has lit (one by one down the hill), with a soft halo
+      const eveOn = walk.on && !S.jobLamps && tod() === 'golden';
+      eveV[i] += ((eveOn ? eveLamps[i] : 0) - eveV[i]) * k(1.5); v = Math.max(v, eveV[i] * 0.6);
       const own = S.jobLamps || S.lampsTo === 1 ? v : 0, swell = own * (1 + 0.08 * Math.sin(t * 2.4 + i));
       l.intensity = 2.6 * v + 4.5 * own;
       lampHeads[i].color.set(mixHex(0x8a7a5a, 0xffd27a, Math.min(1, 0.25 + v))).multiplyScalar(0.8 + v * 1.8 + own * 2.4);
-      lampHalos[i].material.opacity = Math.min(1, swell) * (1 - 0.6 * Math.max(night, S.dusk)); lampHalos[i].scale.setScalar(1.1 + 1.3 * swell);
+      lampHalos[i].material.opacity = Math.max(Math.min(1, swell) * (1 - 0.6 * Math.max(night, S.dusk)), eveV[i] * 0.45); lampHalos[i].scale.setScalar(1.1 + 1.3 * Math.max(swell, eveV[i] * 0.5));
     });
     jobsUpdate(t, dt);
     // the stream's flecks drift down the slope
@@ -1028,9 +1033,11 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
   // (as tall as the hedge itself, which follows the ground)
   SHAPES.push({ kind: 'b', x: (X0 + HEDGE_X1) / 2, z: HEDGE_Z0, hx: (HEDGE_X1 - X0) / 2, hz: 0.4, ry: 0, y0: -20, y1: 0, hedge: true }, { kind: 'b', x: (X0 + HEDGE_X1) / 2, z: HEDGE_Z1, hx: (HEDGE_X1 - X0) / 2, hz: 0.4, ry: 0, y0: -20, y1: 0, hedge: true }, { kind: 'b', x: HEDGE_X1, z: 0, hx: 0.4, hz: HEDGE_Z1, ry: 0, y0: -20, y1: 0, hedge: true });
   // the people (each about a shoulder's width), added once they're made, below
-  const personAt = (o, r = 0.28) => SHAPES.push({ kind: 'c', body: true, get x() { return o.position.x; }, get z() { return o.position.z; }, r, y0: -20, get y1() { return o.position.y + 1.1; } },
+  // (#483) someone indoors isn't in the way; someone walking home is one of the movers instead, so they never pin you
+  const goneOrGoing = new Set();
+  const personAt = (o, r = 0.28) => SHAPES.push({ kind: 'c', body: true, get x() { return o.position.x; }, get z() { return o.position.z; }, r, y0: -20, get y1() { return o.position.y + 1.1; }, get off() { return goneOrGoing.has(o); } },
     // (#338) a little more room for the camera alone, so it never comes near enough to see into anyone
-    { kind: 'c', get x() { return o.position.x; }, get z() { return o.position.z; }, r: r + 0.18, y0: -20, get y1() { return o.position.y + 1.3; }, cam: true, person: true });
+    { kind: 'c', get x() { return o.position.x; }, get z() { return o.position.z; }, r: r + 0.18, y0: -20, get y1() { return o.position.y + 1.3; }, cam: true, person: true, get off() { return o.visible === false; } });
 
   // ---------- the visitor's own walker, as chosen on the intro card (#333) ----------
   let myLook = null;
@@ -1055,9 +1062,15 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
   sack.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.userData.self = true; } });
   dressWalker(READY[0]);   // until the page dresses them as chosen
   // life on the hill while walking about (#469): flowers, butterflies, grasshoppers, dandelions, sheep, frogs, washing day
+  // (#483) the day's rhythm: the light's own time of day ('morning' by day, 'golden', 'night'), lines read to screen
+  // readers for what happens without a tap (from the lesson file's roam.notices), the owl's perch on the end of the
+  // windmill's stage beam on the furnace house side (below and behind the sails' sweep), and who else is walking about
+  const tod = () => { const k = lightKey(); return k === 'golden' || k === 'night' ? k : 'morning'; };
+  const tellOf = (key) => { const t = lesson.roam && lesson.roam.notices && lesson.roam.notices[key]; if (t) say(t); };
   const life = createHillLife({ world, shapes: SHAPES, ground: walkGround, LANE, FRONT, BACK, X0, X1, PH,
     POND_Y: (x) => (x < 5 ? PEAK - 0.062 : FOOT - 0.062), walking: () => walk.on, me: () => me(), camera,
-    getKey: () => (night > 0.5 ? 'night' : 'day'), getWind: () => S.wind * weather.now.wind, isClear: () => weather.clear });
+    getKey: () => (night > 0.5 ? 'night' : 'day'), getWind: () => S.wind * weather.now.wind, isClear: () => weather.clear,
+    getTod: tod, say: tellOf, OWL: [WMX - 0.84 * WMS, base(WMX) - 0.05 + 1.362 * WMS, WMZ] });
   // (#471) the weather of the day, the whole town's: rain rings on the ponds and the sea, puddles on the cart track, a
   // rainbow far out over the sea, mist lying low over the fields past the hedges and over the sea
   const weather = createWeather({ scene, camera, groundAt: walkGround,
@@ -1091,6 +1104,10 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
   spot('furnacekeeper', worker); spot('watermiller', watermiller); spot('miller', miller);
   spot('children', kidA); spot('children', kidB);    // either child answers for both
   spot('washer', life.washer.g);
+  // (#483) the beekeeper and the hedge mender say a line each; the owl plays a little surprise
+  spot('beekeeper', life.beekeeper.g); spot('hedgemender', life.mender.g);
+  spot('owl', life.owl, 0.17, 0.12, 0.1); roamSpots.owl.off.set(0, 0.32, 0);
+  life.hiveHits.forEach((h) => roamHits.push(h));
   window.__hillLife = life; setTimeout(() => { window.__hillWalk = walk; window.__hillCam = camera; });   // for checking
   // nobody walks through people
   personAt(keeper.g, 0.36); personAt(worker); personAt(watermiller); personAt(miller); personAt(kidA, 0.34); personAt(kidB);
@@ -1107,6 +1124,7 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
   function attendUpdate(dt) {
     const cp = me();
     for (const a of ATTEND) {
+      if (goneOrGoing.has(a.o)) { a.env = 0; continue; }     // (#483) walking home, or indoors
       a.o.getWorldPosition(_wp);
       const d = Math.hypot(cp.x - _wp.x, cp.z - _wp.z);
       const goal = attendId === a.id ? 1 : d < 3.2 ? 0.7 * smooth((3.2 - d) / 1.2) : 0;
@@ -1115,11 +1133,133 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
       a.o.rotation.y = a.env > 0.002 ? angTo(base0, Math.atan2(cp.x - _wp.x, cp.z - _wp.z), a.env) : base0;
     }
     updateHen(dt, performance.now() / 1000);
+    homeUpdate(dt, performance.now() / 1000);
     // the furnace-keeper keeps shovelling, but looks up when spoken to
     if (attendId === 'furnacekeeper') { const want = Math.atan2(cp.x - worker.position.x, cp.z - worker.position.z); worker.rotation.y = angTo(worker.rotation.y, want, Math.min(1, dt * 4)); worker.rotation.x = 0; lump.visible = false; }
     // the Millwright turns towards the visitor
     keeper.g.rotation.y = angTo(keeper.g.rotation.y, Math.atan2(cp.x - keeper.g.position.x, cp.z - keeper.g.position.z), Math.min(1, dt * 3));
   }
+  // ---------- (#483) the day's rhythm: the children go home and the miller takes his last sack in ----------
+  // At golden hour and at night (while walking about only) the two children walk round to the cottage's door and go in,
+  // one after the other, and the miller carries his sack in at the windmill's door; when day comes they come back out the
+  // same way. Each door is a leaf over the painted one that swings inward on a dark doorway, only while walking about.
+  // The routes: the children along z 1.02 in front of the loaf's table (0.22 clear of it, and 0.43 from the lamplighter's way along the path, so they pass), 0.65 clear of the cottage's
+  // corner, then straight up onto the step and in; the miller round in front of the windmill (0.45 clear of its base) to
+  // its door. They wait while you (or anyone else walking) stand where their next step would bring them closer.
+  function makeDoor(parent, { x, y, z, w, h, depth, col, rx = 0 }) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.x = rx; parent.add(g);
+    const dark = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), new THREE.MeshBasicMaterial({ color: 0x241c16 })); g.add(dark);
+    const hinge = new THREE.Group(); hinge.position.set(-w / 2, 0, depth / 2 + 0.011); g.add(hinge);
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(w - 0.01, h - 0.01, 0.02), new THREE.MeshLambertMaterial({ color: col })); leaf.position.x = w / 2; leaf.castShadow = true; hinge.add(leaf);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.022, 5, 4), new THREE.MeshLambertMaterial({ color: 0xc9a454 })); knob.position.set(w - 0.07, -0.02, 0.02); hinge.add(knob);
+    g.visible = false;
+    const d = { open: 0, want: 0 };
+    d.update = (dt) => { g.visible = walk.on; d.open += (d.want - d.open) * Math.min(1, dt * (reduced ? 1.5 : 3)); hinge.rotation.y = d.open * 1.45; };
+    d.snap = () => { d.open = d.want = 0; hinge.rotation.y = 0; };
+    return d;
+  }
+  const cotG = new THREE.Group(); cotG.position.set(-4.6, base(-4.6), -0.75); cotG.scale.setScalar(1.3); scene.add(cotG);
+  const cotDoor = makeDoor(cotG, { x: 0.25, y: 0.48, z: 0.659, w: 0.3, h: 0.8, depth: 0.034, col: 0x6f8f86 });
+  const millDoor = makeDoor(mill.g, { x: 0, y: 0.6, z: 0.776, w: 0.34, h: 0.74, depth: 0.072, col: DARKWOOD, rx: -0.06 });
+  const onStep = (x, z) => (x > -4.6 && x < -3.95 && z > 0.06 && z < 0.39 ? 0.078 : 0);
+  const HOMERS = [
+    { o: kidA, id: 'children', r: 0.18, door: cotDoor, inZ: 0.0, speed: 0.55, pts: [[-6.3, 0.65], [-5.8, 1.02], [-4.35, 1.02], [-4.275, 0.62], [-4.275, 0.3], [-4.275, -0.12]] },
+    { o: kidB, id: 'children', r: 0.18, door: cotDoor, inZ: 0.0, speed: 0.55, pts: [[-6.5, 0.05], [-6.3, 0.7], [-5.8, 1.02], [-4.35, 1.02], [-4.275, 0.62], [-4.275, 0.3], [-4.275, -0.12]] },
+    { o: miller, id: 'miller', r: 0.24, door: millDoor, inZ: 0.36, speed: 0.5, pts: [[3.55, 0.45], [3.38, 0.66], [3.25, 0.88], [2.6, 0.95], [2.6, 0.62], [2.6, 0.18]] },
+  ].map((m) => {
+    const P = m.pts.map(([x, z]) => new THREE.Vector2(x, z)), cum = [0];
+    for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + P[i].distanceTo(P[i - 1]));
+    return { ...m, P, cum, L: cum[cum.length - 1], s: 0, dir: 0, rest: m.o.rotation.y, wait: 0 };
+  });
+  // (#486, #487) at golden hour the path's lamps light by themselves, one by one down the hill, nearest the windmill
+  // first (the windmill's power, as in the lesson), a few seconds after you arrive or after golden hour begins. Off again by day.
+  const eveLamps = [0, 0, 0, 0];
+  const LAMP_DELAY = LAMP_XS.map((x) => 4 + Math.abs(x - 3.05) * 0.45);     // about 4.6 s, 5.9, 6.7 and 8.4 after
+  const dusk = { t: -1 };
+  function lampsUpdate(dt) {
+    const now = tod();
+    if (now === 'morning') { dusk.t = -1; eveLamps.fill(0); return; }
+    if (dusk.t < 0) dusk.t = 0;
+    dusk.t += dt * (reduced ? 0.6 : 1);
+    LAMP_DELAY.forEach((d, i) => { if (now === 'night' || dusk.t > d) eveLamps[i] = 1; });
+  }
+  const homerAt = (m, s) => { s = clamp(s, 0, m.L); let i = 1; while (i < m.cum.length - 1 && m.cum[i] < s) i++; const k = (s - m.cum[i - 1]) / ((m.cum[i] - m.cum[i - 1]) || 1); return [m.P[i - 1].x + (m.P[i].x - m.P[i - 1].x) * k, m.P[i - 1].y + (m.P[i].y - m.P[i - 1].y) * k, i]; };
+  // the miller steps up onto the windmill's stone base just before its door
+  const homerY = (m, x, z) => base(x) + (m.o === miller ? (m.door === millDoor && z < 0.66 ? -0.05 + 0.2 * smooth((0.66 - z) / 0.12) : 0) : onStep(x, z));
+  function homerPlace(m) {
+    const [x, z, i] = homerAt(m, m.s), o = m.o;
+    o.position.set(x, homerY(m, x, z), z);
+    const going = m.dir > 0, a = m.P[going ? i - 1 : i], b = m.P[going ? i : i - 1];
+    if (m.dir) o.rotation.y = Math.atan2(b.x - a.x, b.y - a.y);
+    o.visible = z > m.inZ;
+  }
+  // who walks home now (the lamplighter and the hill's other walkers keep clear of them)
+  function homeMovers() { return HOMERS.filter((m) => m.dir).map((m) => ({ x: m.o.position.x, z: m.o.position.z, r: m.r })); }
+  const wantsOut = (m) => tod() === 'morning' || (m.id === 'children' && sack.visible);
+  // (#485) arriving at golden hour, you still see them go in: the hens after about 8 s, the children after 16, the
+  // miller after 26 (she'd otherwise have found them already indoors). Arriving at night, they're already in.
+  let sinceArrive = 99;
+  const goInAfter = (m) => (m.o === miller ? 26 : 16);
+  function homeUpdate(dt, t) {
+    sinceArrive += dt;
+    cotDoor.want = millDoor.want = 0;
+    for (const m of HOMERS) {
+      const out = wantsOut(m), inside = m.s >= m.L - 1e-3;
+      if (!m.dir && attendId === m.id) continue;          // never while you're talking to them
+      if (!m.dir) {
+        if (!out && !inside) {
+          if (sinceArrive < goInAfter(m)) continue;
+          // the second child waits until the first is through the door
+          if (m.o === kidB && HOMERS[0].s < HOMERS[0].L - 1e-3) continue;
+          m.dir = 1; goneOrGoing.add(m.o); walk.rebuild();
+        } else if (out && inside) {
+          if (m.o === kidA && HOMERS[1].s > HOMERS[1].L - 0.9) continue;   // last in, first out
+          if (m.o === kidB && HOMERS[0].dir > 0) continue;
+          m.dir = -1; m.wait = 0;
+        } else continue;
+      }
+      // the door opens as they come up to it, and closes behind them
+      const [x0, z0] = homerAt(m, m.s), nearDoor = Math.abs(z0 - m.inZ) < 0.55 && m.s > m.L * 0.5;
+      if (nearDoor) m.door.want = 1;
+      if (m.door.open < 0.7 && nearDoor && ((m.dir > 0 && z0 < m.inZ + 0.25) || m.dir < 0)) { homerPlace(m); continue; }   // waits for it to open
+      const v = m.speed * (reduced ? 0.55 : 1) * dt, ns = clamp(m.s + v * m.dir, 0, m.L), [nx, nz] = homerAt(m, ns);
+      const w = walk.on ? walkerGroup.position : null;
+      const blockers = [...(w ? [{ x: w.x, z: w.z, r: 0.24 }] : []), ...life.movers(), ...HOMERS.filter((o) => o !== m && o.dir && o.o.visible).map((o) => ({ x: o.o.position.x, z: o.o.position.z, r: o.r }))];
+      const inWay = blockers.some((b) => { const dn = Math.hypot(nx - b.x, nz - b.z); return dn < b.r + m.r && dn < Math.hypot(x0 - b.x, z0 - b.z); });
+      if (inWay) { m.wait += dt; } else { m.wait = 0; m.s = ns; }
+      homerPlace(m);
+      if (!reduced && !inWay) m.o.position.y += Math.abs(Math.sin(t * 7.5 + (m.o === kidB ? 1 : 0))) * 0.018;
+      if ((m.dir > 0 && m.s >= m.L - 1e-3) || (m.dir < 0 && m.s <= 1e-3)) {
+        const back = m.dir < 0; m.dir = 0;
+        if (back) { m.o.rotation.y = m.rest; goneOrGoing.delete(m.o); m.o.visible = true; }
+        else m.o.visible = false;
+        walk.rebuild();
+      }
+    }
+    cotDoor.update(dt); millDoor.update(dt); lampsUpdate(dt);
+  }
+  window.__hillHome = { HOMERS, cotDoor, millDoor, SHAPES, dusk, eveLamps, get hens() { return hens; }, homeMovers };   // for checking
+  // as the time of day has them on arriving (nobody's watching yet)
+  function homeSettle() {
+    sinceArrive = 0;
+    // the lamps as the time of day has them: lit at night, unlit by day and on arriving at golden hour (they light soon after)
+    const nightNow = tod() === 'night';
+    dusk.t = nightNow ? 99 : -1; eveLamps.fill(nightNow ? 1 : 0);
+    for (const m of HOMERS) {
+      const out = wantsOut(m) || tod() === 'golden'; m.dir = 0; m.wait = 0; m.door.snap();
+      m.s = out ? 0 : m.L; homerPlace(m); m.o.visible = out;
+      if (out) { m.o.rotation.y = m.rest; goneOrGoing.delete(m.o); } else goneOrGoing.add(m.o);
+    }
+  }
+  // and as the lesson begins: anyone on their way finishes it at once (the lesson keeps them as the evening left them)
+  function homeFinish() {
+    for (const m of HOMERS) {
+      if (!m.dir) continue;
+      const back = m.dir < 0; m.dir = 0; m.door.snap(); m.s = back ? 0 : m.L; homerPlace(m);
+      if (back) { m.o.rotation.y = m.rest; m.o.visible = true; goneOrGoing.delete(m.o); } else m.o.visible = false;
+    }
+  }
+
   // ---------- the flour errand (#283, #289, #291): the cottage's three hens, their run, and the reward ----------
   // The hens live in a little fenced run to the left of the cottage, with a henhouse at its back and a gate in its
   // front. Once the visitor has taken the miller's flour and comes down off the windmill's top (past x -2), all three
@@ -1156,7 +1296,10 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
     });
     // the henhouse in the back left corner
     const HX = RUN.x - 0.3, HZ = RUN.z - 0.3;
-    H.push(part(new THREE.BoxGeometry(0.42, 0.28, 0.24), 0xc46f63, { x: HX, y: fy + 0.2, z: HZ, n: 0.1 }), part(new THREE.BoxGeometry(0.1, 0.12, 0.02), 0x4a3d33, { x: HX, y: fy + 0.12, z: HZ + 0.125 }));
+    // (#483) its pop-hole is a hen's size, with a little ramp of slatted plank up to it, for going in at golden hour
+    H.push(part(new THREE.BoxGeometry(0.42, 0.28, 0.24), 0xc46f63, { x: HX, y: fy + 0.2, z: HZ, n: 0.1 }), part(new THREE.BoxGeometry(0.14, 0.15, 0.02), 0x2b211a, { x: HX, y: fy + 0.135, z: HZ + 0.121 }));
+    H.push(part(new THREE.BoxGeometry(0.13, 0.012, 0.25), 0xb08a5e, { x: HX, y: fy + 0.034, z: HZ + 0.125 + 0.12, rx: 0.25 }));
+    for (let r = 0; r < 4; r++) H.push(part(new THREE.BoxGeometry(0.13, 0.01, 0.012), 0x8a6a4e, { x: HX, y: fy + 0.052 - r * 0.014, z: HZ + 0.16 + r * 0.055 }));
     const roof = new THREE.Shape(); roof.moveTo(-0.26, 0); roof.lineTo(0.26, 0); roof.lineTo(0, 0.16); roof.lineTo(-0.26, 0);
     const rg = new THREE.ExtrudeGeometry(roof, { depth: 0.3, bevelEnabled: false }); rg.translate(0, 0, -0.15); H.push(part(rg, 0x7f6c9e, { x: HX, y: fy + 0.34, z: HZ, n: 0.1 }));
     H.push(part(new THREE.BoxGeometry(2 * RX - 0.04, 0.01, 2 * RZ - 0.04), 0xc9b48a, { x: RUN.x, y: fy + 0.006, z: RUN.z, n: 0.18 }));
@@ -1164,7 +1307,7 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
   }
   const HEN_COLS = [[0xb5652e, 0x9a5428, 0x8a4a22], [0xf2ede2, 0xdcd5c6, 0xc9c2b2], [0x8f8a86, 0x77726e, 0x5f5a56]];   // brown, white, speckled grey
   // each hen's own corner of the run (front right, front left, back right), clear of the henhouse and 0.08 or more inside the fence
-  const HEN_HOME = [V3(0.4, 0, 0.25), V3(-0.4, 0, 0.1), V3(0.25, 0, -0.2)];
+  const HEN_HOME = [V3(0.4, 0, 0.25), V3(-0.45, 0, 0.17), V3(0.25, 0, -0.2)];   // (#483: the second a step from the henhouse's new ramp)
   const HEN_SPOT = [V3(-4.0, 0, -1.95), V3(-6.0, 0, 4.6), V3(-1.9, 0, -0.9)];
   // the way out from the gate to each hiding place (home is the same way back)
   const HEN_OUT = [[V3(-7.0, 0, 1.1), V3(-3.1, 0, 1.2), V3(-3.05, 0, -0.25), V3(-3.1, 0, -1.95)], [V3(-7.2, 0, 1.3), V3(-7.0, 0, 3.0)], [V3(-7.0, 0, 1.1), V3(-3.0, 0, 1.35), V3(-2.6, 0, 0.2)]];
@@ -1182,15 +1325,16 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
       ...[-0.03, 0.03].map((dz) => part(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 4), 0xf0c24a, { y: 0.035, z: dz }))], g);
     wings.forEach((w) => bake([part(new THREE.SphereGeometry(0.06, 6, 4), col[1], { sx: 1.4, sy: 0.5, sz: 0.4 })], w));
     const hit = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 6), pickMat); hit.position.y = 0.15; hit.userData.roam = 'hen:' + i; g.add(hit); roamHits.push(hit);
-    return { g, wings, i, home: true, route: null, t: 0, flap: 0, delay: 0, ph: i * 1.7 };
+    return { g, wings, i, home: true, route: null, t: 0, flap: 0, delay: 0, ph: i * 1.7, mv: null, inside: false, scared: false, settleT: 0 };
   });
   const homeAt = (h) => RUN.clone().add(HEN_HOME[h.i]);
   const wayHome = (h) => [...HEN_WAY[h.i], GATE, ENTRY, homeAt(h)];
   const hs = { on: false, loose: false, onLoose: null }, henQueue = [];
-  function henAtHome(h) { h.g.position.copy(homeAt(h)); h.g.rotation.y = 0.8 + h.i * 1.9; h.home = true; h.route = null; const q = henQueue.indexOf(h); if (q >= 0) henQueue.splice(q, 1); }
+  function henAtHome(h) { h.g.position.copy(homeAt(h)); h.g.rotation.y = 0.8 + h.i * 1.9; h.home = true; h.route = null; h.mv = null; h.inside = false; h.scared = false; const q = henQueue.indexOf(h); if (q >= 0) henQueue.splice(q, 1); }
   function henRun(h, pts, delay = 0) { h.route = [h.g.position.clone(), ...pts.map(onGround)]; h.t = 0; h.delay = delay; h.flap = 1; }
   hens.forEach(henAtHome);
   function updateHen(dt, t) {
+    henLife(dt);
     // one at a time (#293): a shooed hen waits at her hiding place (no route passes it) until no other hen is on the
     // move, so two hens never meet on the way or at the gate
     if (henQueue.length && !hens.some((x) => x.route)) { const q = henQueue.shift(); henRun(q, wayHome(q), 0.15); }
@@ -1209,13 +1353,15 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
         h.g.position.copy(p); h.g.position.y += reduced ? 0 : Math.abs(Math.sin(t * 22 + h.ph)) * 0.04; h.g.rotation.z = 0;
         const want = Math.atan2(-(b.z - a.z), b.x - a.x); h.g.rotation.y += Math.atan2(Math.sin(want - h.g.rotation.y), Math.cos(want - h.g.rotation.y)) * Math.min(1, dt * 10);
         if (h.t >= 1) { h.route = null; if (h.home) henAtHome(h); }
+      } else if (!h.route && henStep(h, dt, t)) {
+        // (#483) on a little walk of her own: scattering, settling back, or going in and out of the henhouse
       } else if (!h.route) {
         // pecking about, at home or out on the path
         h.g.rotation.z = Math.max(0, Math.sin(t * (h.home ? 2.3 : 3.1) + h.ph)) * (h.home ? 0.5 : 0.6);
         if (h.home) h.g.rotation.y += Math.sin(t * 0.7 + h.ph) * 0.004;
       }
       h.flap = Math.max(0, h.flap - dt * 0.7);
-      h.g.visible = h.home || walk.on;    // a hen still out hides during the lesson (the field she may be in is put away)
+      h.g.visible = (h.home || walk.on) && !h.inside;    // a hen still out hides during the lesson (the field she may be in is put away); (#483) and inside her henhouse
       h.wings.forEach((w, k) => { w.rotation.x = (k ? -1 : 1) * (h.flap > 0 || (h.route && h.delay <= 0) ? 0.4 + Math.abs(Math.sin(t * 26 + h.ph)) * 0.9 : 0); });
     }
     // they get loose once the visitor, carrying the flour, comes down off the windmill's top
@@ -1250,6 +1396,116 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
     h.home = true; h.flap = 1; henQueue.push(h);    // she sets off as soon as no other hen is on the move
     if (hens.every((x) => x.home)) hs.on = false;
   }
+  // ---------- (#483) the hens' day: they scatter as you pass, and go into their henhouse at golden hour ----------
+  // In the run: come within 1.5 of a hen and she flaps and clucks and dashes away from you to another spot in the run
+  // (clear of the henhouse, its ramp and the fence), then, once you've gone (2.2 off for 2 s), walks back to her corner.
+  // Out in the open (loose on the flour errand) she flaps, clucks and darts a short way aside, then back to her spot, so
+  // she can still be shooed home. Each hen waits if her next step would bring her within 0.24 of another (and closer
+  // than she is), and gives up on a spot she has waited 1.5 s for. Once you've gone off a way, they'll scatter again.
+  // At golden hour (when no errand has them out) they walk to the foot of the ramp one at a time, nearest first, up it and
+  // in at the pop-hole; when day comes back they come out the same way, last in first out. The ways from each corner to
+  // the ramp's foot (-7.9, -0.2) keep 0.15 from the henhouse's corner and 0.4 from the other hens' corners.
+  const RAMP_FOOT = V3(-7.9, 0, -0.2), POP = V3(-7.9, 0, -0.48), INSIDE = V3(-7.9, 0, -0.66);
+  const BED_WAY = [[], [], [V3(-7.5, 0, -0.25)]];       // hen 2 goes round the henhouse's front corner
+  const BED_ORDER = [1, 2, 0];
+  const RUN_IN = { x0: -8.13, x1: -7.07, z0: -0.63, z1: 0.03 };
+  const inHouseArea = (x, z) => x < -7.62 && z < -0.17;       // the henhouse and its ramp
+  const henFreeAt = (x, z, r = 0.13) => !SHAPES.some((sh) => !sh.cam && !sh.off && !sh.body && (sh.kind === 'c' ? Math.hypot(x - sh.x, z - sh.z) < sh.r + r : sh.kind === 'b' ? Math.abs(x - sh.x) < sh.hx + r && Math.abs(z - sh.z) < sh.hz + r : false));
+  const henG = { said: -99, bed: 'out', next: 0 };          // bed: 'out', 'going' (to bed) or 'in', or 'waking'
+  // the ground under a hen in the run, up the ramp and at the pop-hole
+  const rampY = (p) => (p.x < -7.8 && p.z < -0.2 ? clamp((-0.2 - p.z) / 0.28, 0, 1) * 0.07 : 0);
+  function henGo(h, pts, speed, kind) { h.mv = { pts: pts.map((p) => p.clone()), i: 0, speed, kind, wait: 0 }; }
+  // one step along her little walk; false when she has none
+  function henStep(h, dt, t) {
+    const m = h.mv; if (!m) return false;
+    const to = m.pts[m.i], p = h.g.position, dx = to.x - p.x, dz = to.z - p.z, d = Math.hypot(dx, dz);
+    const v = m.speed * (reduced ? 0.55 : 1) * dt;
+    if (d <= v || d < 1e-4) {
+      p.x = to.x; p.z = to.z; m.i++;
+      if (m.i >= m.pts.length) {
+        h.mv = null;
+        if (m.kind === 'bed') { h.inside = true; }
+        if (m.kind === 'home' || m.kind === 'wake') { h.g.rotation.y = 0.8 + h.i * 1.9; }
+        if (m.kind === 'dash' || m.kind === 'hop') h.settleT = 0;
+      }
+    } else {
+      const nx = p.x + dx / d * v, nz = p.z + dz / d * v;
+      // she waits for another hen in her way (and, out in the open, for you)
+      const inWay = hens.some((o) => o !== h && o.g.visible && !o.inside && Math.hypot(nx - o.g.position.x, nz - o.g.position.z) < 0.24 && Math.hypot(nx - o.g.position.x, nz - o.g.position.z) < Math.hypot(p.x - o.g.position.x, p.z - o.g.position.z));
+      if (inWay) { m.wait += dt; if (m.wait > 1.5 && (m.kind === 'dash' || m.kind === 'hop')) h.mv = null; }
+      else { m.wait = 0; p.x = nx; p.z = nz; }
+      const want = Math.atan2(-dz, dx); h.g.rotation.y += Math.atan2(Math.sin(want - h.g.rotation.y), Math.cos(want - h.g.rotation.y)) * Math.min(1, dt * 10);
+    }
+    p.y = (h.home ? RUN.y : henY(p)) + (h.home ? rampY(p) : 0) + (reduced ? 0 : Math.abs(Math.sin(t * (m.speed > 0.5 ? 26 : 16) + h.ph)) * (m.speed > 0.5 ? 0.04 : 0.02));
+    h.g.rotation.z = 0;
+    if (m.speed > 0.5) h.flap = Math.max(h.flap, 0.5);
+    return true;
+  }
+  function henLife(dt) {
+    if (!walk.on) return;
+    const w = walkerGroup.position, now = performance.now() / 1000;
+    const bedtime = tod() !== 'morning' && !hs.on && hens.every((h) => h.home && !h.route) && !henQueue.length && sinceArrive > 8;
+    // going to bed, one at a time, nearest first
+    if (bedtime && (henG.bed === 'out' || henG.bed === 'waking')) { henG.bed = 'going'; henG.next = 0; tellOf('hensToBed'); }
+    if (!bedtime && (henG.bed === 'in' || henG.bed === 'going')) { henG.bed = 'waking'; henG.next = 0; }
+    if (henG.bed === 'going') {
+      const h = hens[BED_ORDER[henG.next]];
+      if (!h) henG.bed = 'in';
+      else if (!h.inside && !h.mv && !h.route) {
+        const before = hens[BED_ORDER[henG.next - 1]];
+        if (!before || before.inside || before.g.position.z < -0.3) henGo(h, [...BED_WAY[h.i], RAMP_FOOT, POP, INSIDE].map((q) => V3(q.x, 0, q.z)), 0.32, 'bed');
+      } else if (h.inside) henG.next++;
+    }
+    if (henG.bed === 'waking') {
+      const order = [...BED_ORDER].reverse(), h = hens[order[henG.next]];
+      if (!h) henG.bed = 'out';
+      else if (h.inside && !h.mv) {
+        const before = hens[order[henG.next - 1]];
+        if (!before || (!before.inside && !before.mv) || (before.mv && before.g.position.z > -0.15)) {
+          h.inside = false; h.g.position.copy(INSIDE).setY(RUN.y); henGo(h, [POP, RAMP_FOOT, ...[...BED_WAY[h.i]].reverse(), homeAt(h)].map((q) => V3(q.x, 0, q.z)), 0.32, 'wake');
+        }
+      } else if (!h.inside && !h.mv) henG.next++;
+    }
+    // scattering as you pass
+    for (const h of hens) {
+      if (h.inside || h.route || !h.g.visible || henQueue.includes(h)) continue;    // (a hen shooed and about to run home is left be)
+      const p = h.g.position, d = Math.hypot(w.x - p.x, w.z - p.z);
+      if (d > 2.2) h.settleT += dt; else h.settleT = 0;
+      if (h.scared && d > 2.2) h.scared = false;       // you've gone off a way: next time she'll scatter again
+      const busy = h.mv && (h.mv.kind === 'bed' || h.mv.kind === 'wake');
+      if (!busy && !h.scared && d < 1.5) {
+        h.scared = true; h.flap = 1;
+        const ax = (p.x - w.x) / (d || 1), az = (p.z - w.z) / (d || 1);
+        if (h.home) {
+          // a spot in the run away from you, clear of the henhouse and its ramp and of where the others are going
+          let best = null, bs = -1;
+          for (let k = 0; k < 14; k++) {
+            const a = Math.atan2(az, ax) + (k / 13 - 0.5) * 2.2, r = 0.3 + (k % 3) * 0.12, x = clamp(p.x + Math.cos(a) * r, RUN_IN.x0, RUN_IN.x1), z = clamp(p.z + Math.sin(a) * r, RUN_IN.z0, RUN_IN.z1);
+            if (inHouseArea(x, z) || hens.some((o) => o !== h && Math.hypot(x - (o.mv ? o.mv.pts[o.mv.pts.length - 1].x : o.g.position.x), z - (o.mv ? o.mv.pts[o.mv.pts.length - 1].z : o.g.position.z)) < 0.26)) continue;
+            const sc = Math.hypot(x - w.x, z - w.z); if (sc > bs) { bs = sc; best = V3(x, 0, z); }
+          }
+          if (best) henGo(h, [best], 0.9, 'dash');
+        } else {
+          // out in the open: a short dart aside, if there's room, then back to her spot
+          const x = p.x + ax * 0.2, z = p.z + az * 0.2;
+          if (henFreeAt(x, z)) henGo(h, [V3(x, 0, z)], 0.8, 'hop');
+        }
+        if (now - henG.said > 30) { henG.said = now; tellOf('hensScatter'); }
+      }
+      // settled again once you've gone: back to her corner (or her hiding place)
+      if (!h.mv && h.settleT > 2) {
+        const home = h.home ? homeAt(h) : HEN_SPOT[h.i], dh = Math.hypot(home.x - p.x, home.z - p.z);
+        if (dh > 0.03) henGo(h, [V3(home.x, 0, home.z)], h.home ? 0.3 : 0.25, h.home ? 'home' : 'hop');
+      }
+    }
+  }
+  // as the time of day has them on arriving (nobody's watching yet), or as the lesson begins
+  function hensSettle() {
+    const bed = tod() === 'night' && !hs.on && hens.every((h) => h.home && !h.route);   // (#485) at golden hour they go in once you've arrived
+    hens.forEach((h) => { if (h.home && !h.route) { henAtHome(h); h.inside = bed; } h.mv = null; h.scared = false; });
+    henG.bed = bed ? 'in' : 'out'; henG.next = 0;
+  }
+
   // the reward (#290, #295, #296): a fresh loaf on a bread board, on a little wooden table on the grass in front of the
   // cottage, between its left-hand window (x -5.34..-5.03) and the door's stone step (x -4.60..-3.95). It stands out
   // from the wall (x -5.04..-4.60, z 0.50..0.80), so from the path its top is seen against the lower wall, below the
@@ -1293,6 +1549,7 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
     S.level = 0.85;                // the top pond sits near its brim, so it reads as a pond, not a pit (the lesson sets its own level)
     weather.start(weatherOfDay(), lightKey());   // before the life, so the neighbour knows whether it has cleared
     life.start(); life.fade(false, 1);
+    hensSettle(); homeSettle(); walk.rebuild();     // (#483) as the time of day has them
     shade(true);
     frameView(true);
   }
@@ -1302,6 +1559,7 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
     walk.stop(); weather.stop(); relight(); scene.fog.near = 45; scene.fog.far = 130;
     // a hen already shooed goes straight home for the lesson; one still out hides until you walk again
     hens.forEach((h) => { if (h.home) henAtHome(h); h.g.visible = h.home; });
+    homeFinish(); [cotDoor, millDoor].forEach((d) => d.update(0));
     cutaway.forEach((o) => { o.visible = true; });
     const done = () => { world.visible = false; worldMat.transparent = false; worldMat.opacity = 1; worldMat.needsUpdate = true; life.fade(false, 1); };
     if (!fade || reduced) { done(); return; }
@@ -1386,7 +1644,10 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
 
   return { scene, camera, controls, update, frameView, applyLook, flyTo, arrive, setShow, setControls, setCleared() {}, tags: tagList, isTagOn: (t) => t.on,
     // free roam (stage 8)
-    roamSpots, pickables: () => (curio.now ? [...roamHits, curio.hit] : roamHits), setRoam() {}, here: (id) => life.present(id), surprise: henSurprise, hasSpot: (id) => /^hen(:\d)?$/.test(id) || (id === 'curio:0' && !!curio.now),
+    roamSpots, pickables: () => (curio.now ? [...roamHits, curio.hit] : roamHits), setRoam() {},
+    // (#483) who's out: the children and the miller only while they're not indoors, the hens only while not in the henhouse
+    here: (id) => (id === 'children' ? kidA.visible || kidB.visible : id === 'miller' ? miller.visible : /^hen(:\d)?$/.test(id) ? !hens[+(id.split(':')[1] || 0)].inside : life.present(id)),
+    surprise: (id) => henSurprise(id) || life.surprise(id), hasSpot: (id) => /^(hen|hive)(:\d)?$/.test(id) || (id === 'curio:0' && !!curio.now),
     // (#472) the day's curio: hidden on arrival; picked up, it hops into your hands
     setCurio: (finds, found) => curio.set(finds, found),
     takeCurio: () => curio.take(walk.on && walk.mode === 'self' ? walkerGroup.position.clone().setY(walkerGroup.position.y + 0.57) : camera.position.clone().setY(camera.position.y - 0.35)),
@@ -1401,6 +1662,9 @@ export function createHill({ renderer, host, getMode, mkTag, lesson, icons = {},
     // open walking (#332, #333): walk up to someone before talking; see yourself or see through your own eyes
     approach(id, done) {
       if (id === 'curio:0') { if (!curio.now || !walk.on) { done(); return; } curio.g.getWorldPosition(_head); walk.approach(_head, done, 0.6); return; }
+      // (#483) a hive: up to its side; the owl: as near as the ground below her perch allows
+      if (/^hive(:\d)?$/.test(id)) { if (!walk.on) { done(); return; } life.hiveHits[+(id.split(':')[1] || 0)].getWorldPosition(_head); walk.approach(_head, done, 0.75); return; }
+      if (id === 'owl') { if (!walk.on) { done(); return; } roamSpots[id].follow.getWorldPosition(_head); walk.approach(_head, done, id === 'owl' ? 1.3 : 0.7); return; }
       const hen = id.startsWith('hen:') ? hens[+id.split(':')[1]] : null, o = hen ? hen.g : roamSpots[id] && roamSpots[id].follow;
       if (!o || !walk.on || (hen && (hen.home || hen.route))) { done(); return; }
       life.hold(id);

@@ -1142,9 +1142,34 @@
         "lines": {
           "before": [
             "Washing day! In this breeze, it'll all be dry by lunchtime."
+          ],
+          "golden": [
+            "All dry and smelling of sunshine. In it goes, before the evening dew comes down."
           ]
         },
-        "approved":"owner, #470, as it stands"
+        "approved": "owner, #470 and #488 (the golden line, W2), as they stand"
+      },
+      {
+        "id": "beekeeper",
+        "title": "The beekeeper",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "Slow and calm near the hives, please. My bees are busy with the flowers today."
+          ]
+        },
+        "approved": "owner, #484, as it stands"
+      },
+      {
+        "id": "hedgemender",
+        "title": "The hedge mender",
+        "oneLine": true,
+        "lines": {
+          "before": [
+            "Snip here, tuck there. This old hedge will be as neat as a pin by teatime."
+          ]
+        },
+        "approved": "owner, #484, as it stands"
       }
     ],
     "surprises": [
@@ -1152,6 +1177,18 @@
         "id": "hen",
         "title": "A hen",
         "says": "A hen flaps her wings and clucks crossly."
+      },
+      {
+        "id": "owl",
+        "title": "An owl",
+        "says": "The owl turns her head almost right round, then back, and blinks slowly.",
+        "approved": "owner, #484, as it stands"
+      },
+      {
+        "id": "hive",
+        "title": "A beehive",
+        "says": "A few bees hum out of the hive to see who's there.",
+        "approved": "owner, #484, as it stands"
       }
     ],
     "more": [
@@ -1162,8 +1199,18 @@
       {
         "id": "hen:2",
         "title": "A third hen"
+      },
+      {
+        "id": "hive:1",
+        "title": "A second beehive"
       }
-    ]
+    ],
+    "notices": {
+      "hensScatter": "The hens scatter, clucking, then settle again.",
+      "hensToBed": "The hens go up the ramp into their henhouse for the night.",
+      "fox": "A fox trots along the far field.",
+      "approved": "owner, #484, as it stands"
+    }
   },
   "errands": [
     {
